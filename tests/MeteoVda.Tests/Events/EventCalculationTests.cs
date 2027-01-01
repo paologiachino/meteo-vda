@@ -33,6 +33,23 @@ public sealed class EventCalculationTests
     }
 
     [Fact]
+    public async Task A_station_leaves_the_snowfall_when_its_depth_comes_back()
+    {
+        await using var database = await TestDatabase.CreateAsync(migrated: true);
+        await SaveSnowfallAsync(database);
+        await SaveStationsAsync(database, 1, 2, 3, 4);
+        await SaveAsync(database, 4, Parameter.SnowDepth, 0, [.. Same(50, 32), .. Same(70, 6)]);
+        var calculation = Calculation(database);
+
+        await calculation.RunAsync(Cancellation);
+        Assert.Equal("snowfall 4", await StoredAsync(database));
+
+        await SaveAsync(database, 4, Parameter.SnowDepth, 38, 50, 50);
+        await calculation.RunAsync(Cancellation);
+        Assert.Equal("snowfall 3", await StoredAsync(database));
+    }
+
+    [Fact]
     public async Task A_failure_leaves_the_events_before()
     {
         await using var database = await TestDatabase.CreateAsync(migrated: true);

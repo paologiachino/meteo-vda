@@ -11,7 +11,7 @@ public sealed class SnowSensorTests
     [InlineData(61)]
     [InlineData(100)]
     [InlineData(0)]
-    public void Up_to_50_cm_confirmed_by_the_hours_after_are_snow(double after)
+    public void Up_to_50_cm_that_stay_are_snow(double after)
     {
         var (values, jumps) = Read([.. Same(50, 10), .. Same(after, 7)]);
 
@@ -25,15 +25,19 @@ public sealed class SnowSensorTests
     public void More_is_a_jump_also_when_it_stays(double after, double size) =>
         Assert.Equal([(10, size)], Read([.. Same(50, 10), .. Same(after, 30)]).Jumps);
 
-    [Theory]
-    [InlineData(6, true)]
-    [InlineData(7, false)]
-    public void It_is_a_jump_until_six_hours_confirm_it(int hours, bool jump) =>
-        Assert.Equal(jump ? [(10, 15)] : [], Read([.. Same(50, 10), .. Same(65, hours)]).Jumps);
+    [Fact]
+    public void It_is_snow_at_once_until_it_comes_back()
+    {
+        var (values, jumps) = Read([.. Same(50, 3), 65, 65]);
+        Assert.Equal([50, 50, 50, 65, 65], values);
+        Assert.Empty(jumps);
+
+        Assert.Equal([50, 50, 50, 50], Read([.. Same(50, 3), 65, 65, 50]).Values);
+    }
 
     [Fact]
-    public void Silence_confirms_nothing() =>
-        Assert.Equal([(10, 15)], Read([.. Same(50, 10), 65, .. Same(null, 20)]).Jumps);
+    public void Over_50_cm_it_is_a_jump_at_once() =>
+        Assert.Equal([(3, 283)], Read([.. Same(50, 3), 333]).Jumps);
 
     [Theory]
     [InlineData(65, 1)]
