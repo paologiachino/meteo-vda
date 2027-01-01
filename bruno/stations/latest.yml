@@ -19,7 +19,8 @@ settings:
 docs: |-
   For every active station, by number: the last value of each parameter in the last
   24 hours with its instant, the precipitation of the last 24 hours, the change in
-  snow depth over 24 and 72 hours, and its largest step in one hour. `null` is "no
-  data", never 0.
+  snow depth over 24 and 72 hours, its largest step in one hour, and its largest
+  suspicious jump: a sudden change that is more likely the sensor than the snow, `null`
+  when there is none. Elsewhere `null` is "no data", never 0.
 
   `429` over 600 requests a minute.

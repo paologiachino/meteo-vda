@@ -20,7 +20,8 @@ export interface Station {
   precipitation: { total: number; hours: number } | null;
   snowChange24: number | null;
   snowChange72: number | null;
-  snowLargestStep: number | null;
+  /** The largest jump of the sensor in the last 72 hours, when there was one. */
+  snowJump: number | null;
 }
 
 /** A page left open asks the archive again after this long, when it is seen. */
@@ -101,6 +102,6 @@ function join(info: StationInfo, latest: LatestConditions | undefined): Station 
     precipitation: rain ? { total: rain.total, hours: rain.hours } : null,
     snowChange24: latest?.snow_change_24_hours ?? null,
     snowChange72: latest?.snow_change_72_hours ?? null,
-    snowLargestStep: latest?.snow_largest_step_72_hours ?? null,
+    snowJump: latest?.snow_suspicious_jump_72_hours ?? null,
   };
 }

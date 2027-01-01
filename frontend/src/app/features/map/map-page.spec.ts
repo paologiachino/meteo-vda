@@ -10,7 +10,7 @@ import { Webcam } from '../../core/meteo-api.types';
 import { Station, StationsStore } from '../../core/stations.store';
 import { WebcamsStore } from '../../core/webcams.store';
 import { MapPage, SEARCH_DELAY_MS } from './map-page';
-import { MapView, StationMapRenderer } from './station-map';
+import { MapView, Margins, StationMapRenderer } from './station-map';
 
 @Component({ template: '' })
 class Elsewhere {}
@@ -34,6 +34,7 @@ describe('MapPage', () => {
     load: vi.fn(),
   };
   let view: MapView;
+  let covered: () => Margins;
   let harness: RouterTestingHarness;
 
   beforeEach(() => {
@@ -72,7 +73,15 @@ describe('MapPage', () => {
         ]),
         { provide: StationsStore, useValue: store },
         { provide: WebcamsStore, useValue: webcams },
-        { provide: StationMapRenderer, useValue: { render: async () => handle } },
+        {
+          provide: StationMapRenderer,
+          useValue: {
+            render: async (_element: unknown, _style: unknown, over: () => Margins) => {
+              covered = over;
+              return handle;
+            },
+          },
+        },
       ],
     });
   });
@@ -414,6 +423,18 @@ describe('MapPage', () => {
       await reduce();
       expect(page().querySelector('app-map-box')).toBeNull();
       expect(names()).toEqual(['Lago Goillet']);
+    });
+
+    it('leaves free the part of the map at the right of the list and under the filters', async () => {
+      await open('/?schermo=intero');
+      const at = (element: Element, x: number, y: number, width: number, height: number) =>
+        vi
+          .spyOn(element, 'getBoundingClientRect')
+          .mockReturnValue(new DOMRect(x, y, width, height));
+      at(page().querySelector('app-station-map')!.parentElement!, 0, 60, 1200, 700);
+      at(box('Stazioni e webcam'), 10, 70, 352, 600);
+      at(box('Filtri'), 372, 70, 700, 100);
+      expect(covered()).toEqual({ top: 110, right: 0, bottom: 0, left: 362 });
     });
 
     it('closes with the X of the list, and gives the focus to the button of the map', async () => {

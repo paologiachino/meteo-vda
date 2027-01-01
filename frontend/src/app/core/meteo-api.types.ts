@@ -45,8 +45,8 @@ export interface LatestConditions {
   precipitation_24_hours: { total: number; unit: string; hours: number } | null;
   snow_change_24_hours: number | null;
   snow_change_72_hours: number | null;
-  /** The largest difference between two consecutive hours: a large one is more likely the sensor than the snow. */
-  snow_largest_step_72_hours: number | null;
+  /** The largest sudden change that is more likely the sensor than the snow; null without any. */
+  snow_suspicious_jump_72_hours: number | null;
 }
 
 export interface HourValue {

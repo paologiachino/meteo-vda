@@ -15,7 +15,7 @@ describe('snowRows', () => {
   const stations = [
     snow('Zeta', 50, { snowChange24: 2, snowChange72: -5 }),
     snow('Alfa', 50, { snowChange24: 2, snowChange72: null }),
-    snow('Salto', 120, { snowChange24: 90, snowChange72: 90, snowLargestStep: 283 }),
+    snow('Salto', 120, { snowChange24: 90, snowChange72: 90, snowJump: 283 }),
     snow('Ignota', 200, { snowChange24: null, snowChange72: 1 }),
     snow('Calo', 0, { snowChange24: -8, snowChange72: 0 }),
   ];
@@ -27,14 +27,6 @@ describe('snowRows', () => {
   it('orders by change: a jump of the sensor is not new snow, and "n.d." is last', () => {
     expect(names(stations, '24h')).toEqual(['Alfa', 'Zeta', 'Calo', 'Salto', 'Ignota']);
     expect(names(stations, '72h')).toEqual(['Ignota', 'Calo', 'Zeta', 'Salto', 'Alfa']);
-  });
-
-  it.each([
-    [null, null],
-    [10, null],
-    [10.1, 10.1],
-  ])('with a largest step of %s the jump is %s', (snowLargestStep, jump) => {
-    expect(snowRows([snow('A', 5, { snowLargestStep })], 'depth', NOW).rows[0].jump).toBe(jump);
   });
 
   it('leaves out and counts what is not recent, not who never measures the snow', () => {

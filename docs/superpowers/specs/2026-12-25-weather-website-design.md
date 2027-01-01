@@ -79,11 +79,12 @@ non validati" and when the source was last read.
   change over 24 or 72 hours; filter by elevation as on the map.
 - Change is between medians of 6 hours, as in `ConditionsRules`, not between two
   values. Without enough hours it is "n.d.".
-- A station whose depth moved by more than 10 cm from one hour to the next in the
-  last 72 hours is marked "salti sospetti", with the size of the jump. By change, the
+- A station whose sensor jumped in the last 72 hours is marked "salto sospetto", with the
+  size of the jump; what a jump is, is in the
+  [design of the events](2026-12-30-weather-events-design.md#snowfall). By change, the
   marked ones come after the others: a jump is not new snow. On
-  2026-12-25 it marks 6 stations of 34, one with a jump of 283 cm: in a year such
-  steps are 178 of 146,618.
+  2026-12-25, when each step over 10 cm was a jump, it marked 6 stations of 34, one with
+  a jump of 283 cm: in a year such steps are 178 of 146,618.
 
 ## What the API needs
 
@@ -93,8 +94,8 @@ nothing gives all the stations at once. A new endpoint:
 `GET /stations/latest`: for each active station its id and, for each quantity
 measured in the last 24 hours, `{ name, unit, value, at }`; the total of
 precipitation over 24 hours with the hours measured; the change in snow depth over
-24 and 72 hours; the largest step of the snow in one hour over 72 hours. What is
-missing is `null`, never 0. With a Bruno request, as every endpoint. The client
+24 and 72 hours; the largest step of the snow in one hour over 72 hours, and its
+largest suspicious jump. What is missing is `null`, never 0. With a Bruno request, as every endpoint. The client
 joins it with `GET /stations` by id.
 
 The limit of 120 requests a minute for everybody is low: a station page asks for up

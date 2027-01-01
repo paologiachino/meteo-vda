@@ -30,6 +30,19 @@ public sealed class SnowRuleTests
         Assert.Empty(Spells([.. Same(50, 30), .. Same(72, 60)]));
     }
 
+    [Theory]
+    [InlineData(62, 12)]
+    [InlineData(70, 20)]
+    public void Much_snow_in_an_hour_is_snow_when_the_hours_after_confirm_it(double after, double rise) =>
+        Assert.Equal(rise, Assert.Single(Spells([.. Same(50, 30), .. Same(after, 30)])).Amounts[0].Value);
+
+    [Fact]
+    public void Values_that_come_back_neither_make_nor_hide_a_snowfall()
+    {
+        Assert.Empty(Spells([.. Same(50, 30), .. Same(65, 6), .. Same(50, 30)]));
+        Assert.Equal(20, Assert.Single(Spells([.. Same(50, 30), 52, 54, 56, 58, 333, 62, 64, 66, 68, 70, .. Same(70, 30)])).Amounts[0].Value);
+    }
+
     [Fact]
     public void Without_a_rise_there_is_nothing()
     {
@@ -85,7 +98,7 @@ public sealed class SnowRuleTests
     [InlineData(1, 45)]
     [InlineData(1, 323)]
     [InlineData(4, 50)]
-    [InlineData(1, 31)]
+    [InlineData(1, 41)]
     public void A_jump_behind_missing_hours_is_a_jump(int missing, double after)
     {
         Assert.Empty(Spells([.. Same(20, 30), .. Same(null, missing), .. Same(after, 60)]));
@@ -96,8 +109,10 @@ public sealed class SnowRuleTests
     public void In_a_silence_it_can_snow() =>
         Assert.Equal(24, Assert.Single(Spells([.. Same(20, 30), .. Same(null, 7), .. Same(44, 20)])).Amounts[0].Value);
 
-    [Fact]
-    public void Whatever_is_measured_a_snowfall_is_over_the_threshold()
+    [Theory]
+    [InlineData(6)]
+    [InlineData(25)]
+    public void Whatever_is_measured_a_snowfall_is_over_the_threshold(int step)
     {
         var random = new Random(1);
         for (var series = 0; series < 2000; series++)
@@ -105,7 +120,7 @@ public sealed class SnowRuleTests
             var depth = 100.0;
             var spells = Spells(Enumerable.Range(0, 200).Select(_ =>
             {
-                depth += random.Next(4) == 0 ? random.Next(-6, 9) : 0;
+                depth += random.Next(4) == 0 ? random.Next(-step, step + 3) : 0;
                 return random.Next(6) == 0 ? null : (double?)depth;
             }));
 

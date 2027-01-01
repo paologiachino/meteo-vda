@@ -10,7 +10,7 @@ namespace MeteoVda.Web.Events;
 public sealed partial class EventCalculation(EventArchive archive, ILogger<EventCalculation> logger)
 {
     /// <summary>To be raised when the rules in the code change: the next start calculates again.</summary>
-    public const int RulesVersion = 2;
+    public const int RulesVersion = 3;
 
     /// <summary>Whether it was never done, or by other rules.</summary>
     public async Task<bool> IsDueAsync(CancellationToken cancellationToken) =>

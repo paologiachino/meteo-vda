@@ -14,7 +14,7 @@ export function station(id: number, given: Partial<Station> = {}): Station {
     precipitation: null,
     snowChange24: null,
     snowChange72: null,
-    snowLargestStep: null,
+    snowJump: null,
     ...given,
   };
 }

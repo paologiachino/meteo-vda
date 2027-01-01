@@ -6,12 +6,6 @@ public static class EventRules
     /// <summary>The snow is compared with that of a day before.</summary>
     public const int SnowHours = 24;
 
-    /// <summary>From one hour to the next: more than this is more likely the sensor than the snow. As in the snow page.</summary>
-    public const decimal SuspiciousStepCm = 10;
-
-    /// <summary>Behind some missing hours it can have snowed so much in each, and not more.</summary>
-    public const decimal FastestSnowCmPerHour = 5;
-
     /// <summary>Hours of snowfall this far apart are still the same one: the sensor can be silent for a while.</summary>
     public const int SnowSilenceHours = 6;
 

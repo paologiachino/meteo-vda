@@ -10,9 +10,6 @@ export const SNOW_ORDERS: readonly { value: SnowOrder; label: string; address: s
   { value: '72h', label: 'Variazione 72 ore', address: '72h' },
 ];
 
-/** From one hour to the next: more than this is more likely the sensor than the snow. */
-export const SUSPICIOUS_STEP_CM = 10;
-
 export interface SnowRow {
   station: Station;
   /** In centimetres. */
@@ -44,7 +41,6 @@ export function snowRows(
   const measuring = stations.filter(measuresSnow);
   const rows = measuring.flatMap((station): SnowRow[] => {
     const last = station.last.snow_depth;
-    const step = station.snowLargestStep;
     return !last || isOld(last.at, now)
       ? []
       : [
@@ -54,7 +50,7 @@ export function snowRows(
             at: last.at,
             change24: station.snowChange24,
             change72: station.snowChange72,
-            jump: step !== null && step > SUSPICIOUS_STEP_CM ? step : null,
+            jump: station.snowJump,
           },
         ];
   });

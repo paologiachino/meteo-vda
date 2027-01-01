@@ -42,11 +42,6 @@ html {
   z-index: 4;
 }
 
-/* Beside what is over the map at its right: --map-right is how far from the edge. */
-.maplibregl-map .maplibregl-ctrl-top-right {
-  right: var(--map-right, 0px);
-}
-
 /* The buttons of the zoom, as large as the one under them (MapStyleMenu): a finger needs the room */
 .maplibregl-ctrl-group button {
   width: 2.25rem;

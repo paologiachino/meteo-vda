@@ -45,7 +45,7 @@ describe('StationsStore', () => {
           precipitation_24_hours: { total: 0, unit: 'mm', hours: 20 },
           snow_change_24_hours: 0,
           snow_change_72_hours: -3,
-          snow_largest_step_72_hours: 12,
+          snow_suspicious_jump_72_hours: 12,
         },
       ],
     );
@@ -59,7 +59,7 @@ describe('StationsStore', () => {
       precipitation: { total: 0, hours: 20 },
       snowChange24: 0,
       snowChange72: -3,
-      snowLargestStep: 12,
+      snowJump: 12,
     });
     // Listed, but without an answer: nothing is known, which is not 0
     expect(second).toMatchObject({ last: {}, precipitation: null, snowChange24: null });

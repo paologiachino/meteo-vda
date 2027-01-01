@@ -1,7 +1,8 @@
 # meteo-vda: the map as large as the window, design
 
 Status: approved by the owner on 2027-01-01. The large map is the one of
-[Zonedose](https://github.com/paologiachino/zonedose), with the list at the right and the filters at the top.
+[Zonedose](https://github.com/paologiachino/zonedose), with the filters at the top and, since the owner
+asked for it on the same day, the list at the left.
 
 "My call" marks a choice the owner was told and did not change.
 
@@ -15,9 +16,9 @@ Look at the region on a large map without losing the values and the filters (my 
   window, under the menu of the site. The same button, the X of the list and "Back" close it.
 - **The filters in a box at the top**, all of them: quantity, stations and webcams, street map or
   zones, zone, search, elevation.
-- **The stations and the webcams in a box at the right**, the list of today with its counts.
+- **The stations and the webcams in a box at the left**, the list of today with its counts.
 - Both boxes close from their title, to leave the map free, as in Zonedose.
-- The buttons of the map are at the left of the list, which would cover them (my call).
+- The buttons of the map stay at its right, where no box covers them.
 - A marker opens the popover of today, in the part of the map that no box covers.
 - Filters, point and zoom stay when it opens and closes: what was in the middle of the map is then in the
   middle of the part that no box covers.

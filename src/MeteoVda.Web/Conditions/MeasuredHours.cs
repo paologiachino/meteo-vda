@@ -23,15 +23,22 @@ public static class MeasuredHours
         hours.Between(now.AddHours(-period), now) is var measured && measured.Count >= period * ConditionsRules.MeasuredShare ? measured : null;
 
     /// <summary>
-    /// The change in snow depth, between two medians. Up to the last value, not to now:
-    /// the hours not read yet would leave too few for the median.
+    /// The change in snow depth, between two medians, without the values that came back (SnowSensor). Up to
+    /// the last value, not to now: the hours not read yet would leave too few for the median.
     /// </summary>
-    public static (double Value, DateTimeOffset First, DateTimeOffset Last)? SnowChange(this IReadOnlyList<HourValue> hours, DateTimeOffset now, int period) =>
-        hours.Last(now, ConditionsRules.Recent)?.At is { } end && SnowMedian(hours, end) is { } last && SnowMedian(hours, end.AddHours(-period)) is { } before
+    public static (double Value, DateTimeOffset First, DateTimeOffset Last)? SnowChange(this IReadOnlyList<HourValue> hours, DateTimeOffset now, int period)
+    {
+        var kept = SnowSensor.Read(hours).Hours;
+        return kept.Last(now, ConditionsRules.Recent)?.At is { } end && SnowMedian(kept, end) is { } last && SnowMedian(kept, end.AddHours(-period)) is { } before
             ? ((double)Math.Round(last.Median - before.Median, 1, MidpointRounding.AwayFromZero), before.First, last.Last)
             : null;
+    }
 
-    /// <summary>The largest difference, up or down, between two values one hour apart: a large one is more likely the sensor than the snow.</summary>
+    /// <summary>The largest jump of the snow sensor in the period, up or down; null without any (SnowSensor).</summary>
+    public static double? LargestJump(this IReadOnlyList<HourValue> hours, DateTimeOffset now, int period) =>
+        (double?)SnowSensor.Read(hours).Jumps.Where(j => j.At > now.AddHours(-period)).Max(j => (decimal?)j.Centimeters);
+
+    /// <summary>The largest difference, up or down, between two values one hour apart, as they were measured.</summary>
     public static double? LargestStep(this IReadOnlyList<HourValue> hours, DateTimeOffset now, int period)
     {
         var measured = hours.Between(now.AddHours(-period), now);
