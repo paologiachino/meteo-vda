@@ -12,6 +12,7 @@ const PLAIN = {
   webcams: true,
   view: 'map',
   zone: null,
+  full: false,
 } as const;
 
 describe('the query in the address', () => {
@@ -24,6 +25,7 @@ describe('the query in the address', () => {
       webcams: false,
       view: 'zones',
       zone: 'cogne',
+      full: true,
     } as const;
     const written = writeQuery(query);
     expect(written).toEqual({
@@ -34,6 +36,7 @@ describe('the query in the address', () => {
       webcam: 'no',
       vista: 'zone',
       zona: 'cogne',
+      schermo: 'intero',
     });
     expect(readQuery(convertToParamMap(written))).toEqual(query);
   });
@@ -52,9 +55,11 @@ describe('the query in the address', () => {
 
   it('ignores what does not exist', () => {
     for (const quota of ['alta', '1700', '-500', '1e3', ' ']) {
-      expect(readQuery(convertToParamMap({ grandezza: 'nebbia', quota, webcam: 'forse' }))).toEqual(
-        PLAIN,
-      );
+      expect(
+        readQuery(
+          convertToParamMap({ grandezza: 'nebbia', quota, webcam: 'forse', schermo: 'mezzo' }),
+        ),
+      ).toEqual(PLAIN);
     }
   });
 });

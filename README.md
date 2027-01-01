@@ -119,7 +119,8 @@ Before the service can be reached from the internet, ask the owners for permissi
 
 The map of the stations has five styles, as in Zonedose ([design](docs/superpowers/specs/2027-01-01-map-styles-design.md)):
 OpenStreetMap, OpenTopoMap and three of Maptoolkit, whose Community License asks for an open-source project
-and for its logo and credit always in sight. The browser loads them from their providers.
+and for its logo and credit always in sight. The browser loads them from their providers. A button makes the
+map as large as the window, with the filters and the list over it ([design](docs/superpowers/specs/2027-01-01-full-map-design.md)).
 
 ## API
 

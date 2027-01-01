@@ -1,4 +1,5 @@
-<div class="flex min-h-dvh flex-col">
+<!-- A page with a large map (data-full-map) has the whole window under the menu, and no footer -->
+<div class="group/app flex min-h-dvh flex-col has-data-full-map:h-dvh">
   <!-- Above the popover of the map too -->
   <header class="sticky top-0 z-10 bg-navy text-paper">
     <div
@@ -25,8 +26,10 @@
       </nav>
     </div>
   </header>
-  <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
+  <main
+    class="mx-auto w-full max-w-6xl flex-1 px-4 py-6 group-has-data-full-map/app:min-h-0 group-has-data-full-map/app:max-w-none group-has-data-full-map/app:p-0 sm:px-6"
+  >
     <router-outlet />
   </main>
-  <app-site-footer />
+  <app-site-footer class="group-has-data-full-map/app:hidden" />
 </div>

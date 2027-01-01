@@ -1,5 +1,15 @@
-import { Component, computed, DestroyRef, inject, linkedSignal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Location, NgTemplateOutlet } from '@angular/common';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { StationsStore } from '../../core/stations.store';
@@ -8,20 +18,22 @@ import { Choice } from '../../shared/choice';
 import { ElevationMenu } from '../../shared/elevation-menu';
 import { elevationSlices } from '../../shared/elevation-slice';
 import { formatWhen } from '../../shared/format';
+import { MapBox } from '../../shared/map/map-box';
 import { Sign } from '../../shared/sign';
 import { CAMERA, PIN } from '../../shared/signs';
+import { SourceCredits } from '../../shared/source-credits';
 import { StationsStatus } from '../../shared/stations-status';
 import { zoneAt, zoneOf, ZONES } from '../../shared/zones/zones';
 import { MarkerId } from './declutter';
 import { compareReadings, QUANTITIES, readQuantity } from './quantity';
 import { StationList } from './station-list';
-import { MapMarker, StationMap } from './station-map';
+import { MapMarker, Margins, StationMap } from './station-map';
 import { StationPopover } from './station-popover';
 import { filterStations, filterWebcams, MapQuery, readQuery, writeQuery } from './stations.filter';
 import { WebcamList } from './webcam-list';
 import { WebcamPopover } from './webcam-popover';
 
-/** Milliseconds of quiet typing before the search is written in the address. */
+/** Milliseconds before the search, which is being typed, is written in the address. */
 export const SEARCH_DELAY_MS = 300;
 
 /** One quantity at a time and the webcams, on the map and in the list beside it: of the region, or of a zone. */
@@ -30,7 +42,10 @@ export const SEARCH_DELAY_MS = 300;
   imports: [
     Choice,
     ElevationMenu,
+    MapBox,
+    NgTemplateOutlet,
     Sign,
+    SourceCredits,
     StationList,
     StationMap,
     StationPopover,
@@ -38,6 +53,11 @@ export const SEARCH_DELAY_MS = 300;
     WebcamList,
     WebcamPopover,
   ],
+  host: {
+    // The frame of the site leaves it the window (app.html)
+    '[attr.data-full-map]': "large() ? '' : null",
+    '[class]': "large() ? 'block h-full' : ''",
+  },
   templateUrl: './map-page.html',
 })
 export class MapPage {
@@ -45,8 +65,11 @@ export class MapPage {
   protected readonly webcams = inject(WebcamsStore);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly location = inject(Location);
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
   private writing?: ReturnType<typeof setTimeout>;
+  /** The large map was opened from this page, which is then the one before in the history. */
+  private opened = false;
 
   protected readonly quantities = QUANTITIES;
   protected readonly views = [
@@ -56,7 +79,7 @@ export class MapPage {
   protected readonly zones = [...ZONES].sort((a, b) => a.name.localeCompare(b.name, 'it'));
 
   /** From the address, which follows it: a link, the menu or "back" change it too. */
-  protected readonly query = linkedSignal<MapQuery>(() => readQuery(this.params()));
+  protected readonly query = signal<MapQuery>(readQuery(this.params()));
 
   /** What can be hidden; the webcams when they are known. */
   protected readonly layers = computed(() => [
@@ -175,20 +198,68 @@ export class MapPage {
     this.store.stations()?.find((station) => station.id === this.open()),
   );
 
+  /** As large as the window, when there is something to put on it. */
+  protected readonly large = computed(() => this.query().full && this.store.stations() !== null);
+  /** The boxes of the large map are over it; on a phone the list is under. The width of Tailwind's md. */
+  protected readonly wide = signal(false);
+  /** On a phone both closed at first, to leave the map free. */
+  protected readonly filtersOpen = linkedSignal(() => this.large() && this.wide());
+  protected readonly listOpen = linkedSignal(() => this.large() && this.wide());
+  /** On a phone, always in sight under the large map. */
+  protected readonly counts = computed(() => {
+    const { stations, webcams } = this.query();
+    return [
+      ...(stations ? [`Stazioni: ${this.readings().length}`] : []),
+      ...(webcams && this.webcams.webcams() ? [`Webcam: ${this.webcamsHere().length}`] : []),
+    ].join(' · ');
+  });
+  private readonly place = viewChild<ElementRef<HTMLElement>>('place');
+  private readonly filtersBox = viewChild('filtersBox', { read: ElementRef<HTMLElement> });
+  private readonly listBox = viewChild('listBox', { read: ElementRef<HTMLElement> });
+  /** What the boxes cover of the map now. */
+  protected readonly covered = (): Margins => {
+    const [map, filters, list] = [this.place(), this.filtersBox(), this.listBox()].map((box) =>
+      (box?.nativeElement as HTMLElement | undefined)?.getBoundingClientRect(),
+    );
+    return {
+      top: map && filters ? Math.max(0, filters.bottom - map.top) : 0,
+      right: map && list && this.wide() ? Math.max(0, map.right - list.left) : 0,
+      bottom: 0,
+      left: 0,
+    };
+  };
+
   constructor() {
+    const width = globalThis.matchMedia?.('(min-width: 48rem)');
+    if (width) {
+      const follow = () => this.wide.set(width.matches);
+      follow();
+      width.addEventListener('change', follow);
+      inject(DestroyRef).onDestroy(() => width.removeEventListener('change', follow));
+    }
     this.store.load();
     this.webcams.load();
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed())
+      .subscribe((params) => this.follow(readQuery(params)));
     inject(DestroyRef).onDestroy(() => clearTimeout(this.writing));
   }
 
   protected pick(id: MarkerId | null): void {
     this.picked.set(id);
+    if (id !== null && !this.wide()) {
+      // The popover needs the room that they have on a phone
+      this.filtersOpen.set(false);
+      this.listOpen.set(false);
+    }
   }
 
   /** From the list: on a phone the map is above it. */
-  protected show(id: string, map: HTMLElement): void {
+  protected show(id: string): void {
     this.pick(id);
-    map.scrollIntoView({ block: 'nearest' });
+    if (!this.large()) {
+      this.place()?.nativeElement.scrollIntoView({ block: 'nearest' });
+    }
   }
 
   protected toggle(layer: 'stations' | 'webcams'): void {
@@ -201,16 +272,49 @@ export class MapPage {
     if (change.search === undefined) {
       this.write();
     } else {
-      this.writing = setTimeout(() => this.write(), SEARCH_DELAY_MS);
+      this.writeLater();
     }
   }
 
-  private write(): void {
+  /** Makes the map as large as the window, or goes back to the page. */
+  protected enlarge(): void {
+    clearTimeout(this.writing);
+    const query = this.query();
+    if (query.full && this.opened) {
+      this.location.back();
+      return;
+    }
+    // From a link or a reload there may be no page before: then it takes its place
+    this.opened = !query.full;
+    this.write({ ...query, full: !query.full }, !query.full);
+  }
+
+  private follow(asked: MapQuery): void {
+    const back =
+      this.opened && !asked.full && this.router.currentNavigation()?.trigger === 'popstate';
+    this.opened &&= asked.full;
+    if (!back) {
+      this.query.set(asked);
+      return;
+    }
+    // That page has the filters of when the map was opened: those chosen since then stay
+    this.query.update((query) => ({ ...query, full: false }));
+    this.writeLater();
+  }
+
+  /** After the typing; or after the router, on the way back, has scrolled the page to where it was. */
+  private writeLater(): void {
+    clearTimeout(this.writing);
+    this.writing = setTimeout(() => this.write(), SEARCH_DELAY_MS);
+  }
+
+  /** In the place of the address before: "back" leaves the page, not the last choice. */
+  private write(query = this.query(), added = false): void {
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: writeQuery(this.query()),
-      // "Back" leaves the page, not the last choice; and the page stays where it is
-      replaceUrl: true,
+      queryParams: writeQuery(query),
+      replaceUrl: !added,
+      // The page stays where it is
       scroll: 'manual',
     });
   }
