@@ -92,7 +92,8 @@ measured, so what passes the threshold is valid; an event that was missed cannot
   the snow page. A change of more than 10 cm from one hour to the next is judged by the 6 hours
   after it (changed on 2027-01-01: before, each was a jump, also when it was snow).
   If most of it goes away the values in between are left out of the calculation, and there was
-  no jump. If it stays it is snow up to 20 cm, and a jump over them. Until the 6 hours are
+  no jump. If it stays it is snow up to 30 cm, and a jump over them (20 at first; the owner
+  wants it between 30 and 40, still to be decided on the archive). Until the 6 hours are
   measured it is a jump. Behind missing hours the limits are never less than 5 cm for each.
   The archive and the charts keep what was measured.
 - The episode goes from the lowest median of the 24 hours before the first counting hour to

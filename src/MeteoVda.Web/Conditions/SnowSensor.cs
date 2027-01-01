@@ -18,8 +18,8 @@ public static class SnowSensor
     /// <summary>From one hour to the next: up to this there is nothing to judge.</summary>
     public const decimal SuspiciousStepCm = 10;
 
-    /// <summary>The most that the hours after can confirm: more is the sensor, also when it stays.</summary>
-    public const decimal ConfirmedStepCm = 20;
+    /// <summary>The most that the hours after can confirm: more is the sensor, also when it stays. To be corrected on the archive.</summary>
+    public const decimal ConfirmedStepCm = 30;
 
     /// <summary>Behind some missing hours it can have snowed so much in each, and not more.</summary>
     public const decimal FastestSnowCmPerHour = 5;

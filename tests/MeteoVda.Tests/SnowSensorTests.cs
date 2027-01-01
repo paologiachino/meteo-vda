@@ -9,9 +9,9 @@ public sealed class SnowSensorTests
     [Theory]
     [InlineData(60)]
     [InlineData(61)]
-    [InlineData(70)]
-    [InlineData(30)]
-    public void Up_to_20_cm_confirmed_by_the_hours_after_are_snow(double after)
+    [InlineData(80)]
+    [InlineData(20)]
+    public void Up_to_30_cm_confirmed_by_the_hours_after_are_snow(double after)
     {
         var (values, jumps) = Read([.. Same(50, 10), .. Same(after, 7)]);
 
@@ -20,7 +20,7 @@ public sealed class SnowSensorTests
     }
 
     [Theory]
-    [InlineData(70.1, 20.1)]
+    [InlineData(80.1, 30.1)]
     [InlineData(333, 283)]
     [InlineData(0, 50)]
     public void More_is_a_jump_also_when_it_stays(double after, double size) =>
@@ -71,8 +71,8 @@ public sealed class SnowSensorTests
     }
 
     [Theory]
-    [InlineData(3, 70, true)] // up to 20 cm, as from one hour to the next
-    [InlineData(3, 71, false)]
+    [InlineData(3, 80, true)] // up to 30 cm, as from one hour to the next
+    [InlineData(3, 81, false)]
     [InlineData(7, 90, true)] // 5 cm for each of the eight hours
     [InlineData(7, 91, false)]
     public void Behind_missing_hours_it_can_have_snowed_more(int missing, double after, bool snow) =>
