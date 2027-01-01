@@ -28,7 +28,7 @@ public static class HeatRule
             if (i - first >= thresholds["heat_days"])
             {
                 events.Add(new(EventType.Heat, PlaceTime.Midnight(days[first].Key), PlaceTime.Midnight(days[i - 1].Key.AddDays(1)),
-                    Confirmed: true, WithFoehn: false, EventFinder.Ordered(days[first..i].SelectMany(d => d).GroupBy(h => h.Station).Select(OfStation))));
+                    WithFoehn: false, EventFinder.Ordered(days[first..i].SelectMany(d => d).GroupBy(h => h.Station).Select(OfStation))));
             }
             first = i;
         }

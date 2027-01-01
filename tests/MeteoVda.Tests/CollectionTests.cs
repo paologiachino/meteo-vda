@@ -417,7 +417,7 @@ public sealed class CollectionTests
         await using var site = await Setup.StartAsync();
         if (fails)
         {
-            await site.Database.ExecuteAsync("DROP TABLE event_stations");
+            await site.Database.ExecuteAsync("DROP TABLE events CASCADE");
         }
         using var contents = new ArchiveContents(site.Database.App, site.Clock);
         using var service = new CollectorService(site.Collection, new CollectionPlan(site.Clock), site.Events, contents, site.Clock, NullLogger<CollectorService>.Instance);

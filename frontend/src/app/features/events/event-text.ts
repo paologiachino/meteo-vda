@@ -13,7 +13,7 @@ import { STRENGTH, strengths } from './event-strength';
 /** Between a number and its unit: they stay on the same line. */
 const NBSP = '\u00a0';
 
-/** "Nevicata", "Foehn possibile". */
+/** "Nevicata", "Foehn". */
 export function eventTitle(event: NaturalEvent): string {
   switch (event.type) {
     case 'snowfall':
@@ -25,7 +25,7 @@ export function eventTitle(event: NaturalEvent): string {
     case 'heat':
       return 'Caldo anomalo';
     case 'foehn':
-      return event.confirmed ? 'Foehn' : 'Foehn possibile';
+      return 'Foehn';
   }
 }
 

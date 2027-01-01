@@ -72,6 +72,26 @@ public static class FoehnRule
         }
     }
 
+    /// <summary>
+    /// Whether in a same hour enough stations had it, in enough zones and at about the same elevation: a
+    /// sensor alone, or the wind of one valley, is not foehn.
+    /// </summary>
+    public static bool IsSeenTogether(IReadOnlyList<StationSpell> spells, EventThresholds thresholds)
+    {
+        var (stations, zones) = (thresholds["foehn_stations_together"], thresholds["foehn_zones_together"]);
+        // There are more of them only when one begins
+        return spells.Select(s => s.Spell.Start).Distinct().Any(at =>
+        {
+            var then = spells.Where(s => s.Spell.Start <= at && s.Spell.End >= at && s.Station.ElevationMeters is not null)
+                .Select(s => s.Station).DistinctBy(s => s.Id).ToList();
+            return then.Any(lowest =>
+            {
+                var level = then.Where(s => s.ElevationMeters - lowest.ElevationMeters is >= 0 and <= EventRules.FoehnElevationMeters).ToList();
+                return level.Count >= stations && level.Select(Zones.Of).OfType<string>().Distinct().Count() >= zones;
+            });
+        });
+    }
+
     /// <summary>Every hour from the first to the last, both included.</summary>
     private static IEnumerable<DateTimeOffset> Between(DateTimeOffset first, DateTimeOffset last)
     {

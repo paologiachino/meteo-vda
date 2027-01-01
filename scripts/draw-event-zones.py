@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Draws the zones of the maps: frontend/src/app/shared/zones/zones.data.ts.
+"""Draws the zones of the maps, for the website and for the service:
+frontend/src/app/shared/zones/zones.data.ts and src/MeteoVda.Web/Events/ZoneData.cs.
 
 To run again only when the zones change. It asks nothing of the region's site:
 
@@ -24,7 +25,9 @@ import shapely
 from PIL import Image
 from shapely.geometry import Polygon, shape
 
-OUT = Path(__file__).parent.parent / "frontend/src/app/shared/zones/zones.data.ts"
+ROOT = Path(__file__).parent.parent
+OUT = ROOT / "frontend/src/app/shared/zones/zones.data.ts"
+OUT_SERVICE = ROOT / "src/MeteoVda.Web/Events/ZoneData.cs"
 # Pinned: the same boundaries each time
 MUNICIPALITIES = "https://raw.githubusercontent.com/openpolis/geojson-italy/{}/geojson/limits_R_2_municipalities.geojson"
 REVISION = "ba3347df3a53352891109f8198c597a0273684c0"
@@ -177,13 +180,35 @@ def main():
         "",
         "export const ZONE_DATA: readonly ZoneData[] = [",
     ]
+    service = [
+        *lines[:3],
+        "",
+        "namespace MeteoVda.Web.Events;",
+        "",
+        "/// <param name=\"Below\">Of the valley floor: only the stations below, in metres.</param>",
+        "/// <param name=\"Corners\">x,y of each corner, as the points of a polygon.</param>",
+        "public sealed record ZoneDrawn(string Name, IReadOnlyList<string> Municipalities, int? Below, string Corners);",
+        "",
+        "/// <summary>The zones of the maps, as the website has them. The longitude and the latitude become a point of the drawing.</summary>",
+        "public static class ZoneData",
+        "{",
+        f"    public const double West = {WEST};",
+        f"    public const double North = {NORTH};",
+        f"    public const double ScaleX = {SCALE_X:.3f};",
+        f"    public const double ScaleY = {SCALE_Y:.3f};",
+        "",
+        "    public static IReadOnlyList<ZoneDrawn> All { get; } =",
+        "    [",
+    ]
     for name, zone in draw(towns).items():
         below_m, names = FLOORS.get(name, (None, SLOPES.get(name)))
         corners = " ".join(f"{x:.0f},{y:.0f}" for x, y in largest(zone).exterior.coords[:-1])
         middle = [round(v) for v in shapely.maximum_inscribed_circle(largest(zone)).coords[0]]
         lines.append(f"  {{ name: {text(name)}, municipalities: {text(names)}, below: {text(below_m)}, "
                      f"corners: {text(corners)}, middle: {text(middle)} }},")
+        service.append(f"        new({text(name)}, {text(names)}, {text(below_m)}, {text(corners)}),")
     OUT.write_text("\n".join([*lines, "];", ""]), encoding="utf-8")
+    OUT_SERVICE.write_text("\n".join([*service, "    ];", "}", ""]), encoding="utf-8")
 
 
 if __name__ == "__main__":

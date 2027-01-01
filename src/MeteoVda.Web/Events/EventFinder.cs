@@ -11,7 +11,7 @@ public sealed record StationSeries(StationPlace Station, IReadOnlyDictionary<Par
 
 /// <summary>
 /// The natural events in the measurements. A snowfall needs several stations near each other, since a
-/// sensor alone is often wrong; for the rain, which can be of one valley, one is enough.
+/// sensor alone is often wrong, and foehn stations of several zones; for the rain, which can be of one valley, one is enough.
 /// </summary>
 public static class EventFinder
 {
@@ -23,18 +23,18 @@ public static class EventFinder
             .Where(e => StationsOf(e) >= thresholds["snow_stations"]);
         var intense = Together(EventType.IntenseRain, s => RainRule.Intense(s.Of(Parameter.Precipitation), TemperatureNear(s, stations), thresholds), km);
         var prolonged = Together(EventType.ProlongedRain, s => RainRule.Prolonged(s.Of(Parameter.Precipitation), TemperatureNear(s, stations), thresholds), km);
-        // It takes the whole region: no distance
+        // It takes the whole region: no distance, but more zones at the same elevation
         var foehn = Together(EventType.Foehn, s => FoehnRule.Spells(
                 s.Of(Parameter.Temperature), s.Of(Parameter.Humidity), s.Of(Parameter.WindSpeed), s.Of(Parameter.WindDirection), thresholds), null)
-            .Select(e => e with { Confirmed = StationsOf(e) >= thresholds["foehn_stations"] })
+            .Where(e => FoehnRule.IsSeenTogether(e.Stations, thresholds))
             .ToList();
         var heat = HeatRule.Events(stations, thresholds)
-            .Select(e => e with { WithFoehn = foehn.Any(f => f.Confirmed && f.Start < e.End && f.End >= e.Start) });
+            .Select(e => e with { WithFoehn = foehn.Any(f => f.Start < e.End && f.End >= e.Start) });
         return [.. snow.Concat(intense).Concat(prolonged).Concat(foehn).Concat(heat).OrderByDescending(e => e.Start).ThenBy(e => e.Type)];
 
         IEnumerable<NaturalEvent> Together(EventType type, Func<StationSeries, IReadOnlyList<Spell>> spells, double? withinKm) =>
             EventGrouping.Group([.. stations.SelectMany(s => spells(s).Select(spell => new StationSpell(s.Station, spell)))], withinKm)
-                .Select(g => new NaturalEvent(type, g.Min(s => s.Spell.Start), g.Max(s => s.Spell.End), Confirmed: true, WithFoehn: false, Ordered(g)));
+                .Select(g => new NaturalEvent(type, g.Min(s => s.Spell.Start), g.Max(s => s.Spell.End), WithFoehn: false, Ordered(g)));
     }
 
     internal static IReadOnlyList<StationSpell> Ordered(IEnumerable<StationSpell> spells) =>

@@ -32,7 +32,7 @@ public sealed class EventsApiTests
         Assert.Equal(
             """
             [{"type":"snowfall","start":"2026-01-11T07:00:00+00:00","end":"2026-01-11T10:00:00+00:00",
-            "ongoing":true,"confirmed":true,"with_foehn":false,"stations":[
+            "ongoing":true,"with_foehn":false,"stations":[
             {"id":2,"name":"S2","elevation_m":1500,"start":"2026-01-11T07:00:00+00:00","end":"2026-01-11T10:00:00+00:00","may_be_snow":false,
             "amounts":[{"name":"snow_rise","unit":"cm","value":14,"at":"2026-01-11T10:00:00+00:00"},
             {"name":"snow_depth","unit":"cm","value":64,"at":"2026-01-11T10:00:00+00:00"}]},

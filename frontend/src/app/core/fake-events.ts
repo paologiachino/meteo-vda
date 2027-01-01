@@ -7,7 +7,6 @@ export function event(given: Partial<NaturalEvent> = {}): NaturalEvent {
     start: '2026-12-23T21:00:00+00:00',
     end: '2026-12-24T01:00:00+00:00',
     ongoing: false,
-    confirmed: true,
     with_foehn: false,
     stations: [eventStation(1)],
     ...given,

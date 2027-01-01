@@ -16,8 +16,7 @@ public static class EventsEndpoints
             Those that touch the period: "from" (included) and "to" (excluded), ISO 8601 with an offset, at most 366 days apart.
             "type", if given: snowfall, intense_rain, prolonged_rain, heat or foehn. Found by rules in measurements that nobody
             validated: they are not official warnings. "calculated_at" is null before the first calculation, "measured_since" is the
-            first hour of the archive. "ongoing": it was still so in the last 6 hours; for heat, yesterday or today. "confirmed" is
-            false for a foehn seen by fewer stations than its threshold.
+            first hour of the archive. "ongoing": it was still so in the last 6 hours; for heat, yesterday or today.
             "may_be_snow", of rain: nobody measured how cold it was. "end" is the last hour; of heat, the midnight after the last day.
             The first of the "amounts" of a station tells how strong it was there; of heat, how much its highest temperature
             was over the mean of the same days in the other years of the archive.
@@ -56,14 +55,14 @@ public static class EventsEndpoints
             e.Type.Name(), e.Start, e.End,
             // Decided now: if the collection stops, nothing goes on for ever
             e.End >= (e.Type == EventType.Heat ? today : now - ConditionsRules.Recent),
-            e.Confirmed, e.WithFoehn,
+            e.WithFoehn,
             [.. e.Stations.Select(s => new EventStation(s.Station.Id, s.Station.Name, s.Station.ElevationMeters, s.Spell.Start, s.Spell.End, s.Spell.MayBeSnow, s.Spell.Amounts))]))]));
     }
 
     private sealed record EventsAnswer(Attribution Source, DateTimeOffset? CalculatedAt, DateTimeOffset? MeasuredSince, IReadOnlyList<Event> Events);
 
     private sealed record Event(
-        string Type, DateTimeOffset Start, DateTimeOffset End, bool Ongoing, bool Confirmed, bool WithFoehn,
+        string Type, DateTimeOffset Start, DateTimeOffset End, bool Ongoing, bool WithFoehn,
         IReadOnlyList<EventStation> Stations);
 
     private sealed record EventStation(

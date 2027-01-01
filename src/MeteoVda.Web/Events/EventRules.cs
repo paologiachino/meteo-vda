@@ -18,6 +18,9 @@ public static class EventRules
     /// <summary>So many hours without its wind end it.</summary>
     public const int FoehnCalmHours = 3;
 
+    /// <summary>Between the lowest and the highest of the stations that see it together.</summary>
+    public const double FoehnElevationMeters = 500;
+
     /// <summary>A day is compared with those of the other years this near to it, before and after.</summary>
     public const int HeatDaysAround = 15;
 

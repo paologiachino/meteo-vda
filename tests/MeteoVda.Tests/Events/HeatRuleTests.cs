@@ -14,7 +14,7 @@ public sealed class HeatRuleTests
     {
         var found = Assert.Single(Events(Station(1, 32, 33.5, 32), Station(2, 32, 32, 32), Station(3, 35, 34, 33)));
 
-        Assert.Equal((EventType.Heat, true, false), (found.Type, found.Confirmed, found.WithFoehn));
+        Assert.Equal((EventType.Heat, false), (found.Type, found.WithFoehn));
         Assert.Equal((Instant("2026-07-09T22:00Z"), Instant("2026-07-12T22:00Z")), (found.Start, found.End));
         Assert.Equal([3, 1, 2], found.Stations.Select(s => s.Station.Id)); // the most over its normal first
         var at = Instant("2026-07-11T12:00Z");
@@ -172,7 +172,7 @@ public sealed class HeatRuleTests
     private static IEnumerable<(DateTimeOffset At, double Celsius)> Hourly(IEnumerable<(DateOnly Day, double High)> days, int hours = 22) =>
         days.SelectMany(d => Enumerable.Range(0, hours).Select(h => (new DateTimeOffset(d.Day, new(h, 0), TimeSpan.Zero), h == 12 ? d.High : d.High - 20)));
 
-    private static StationPlace Place(int id, double? elevation) => new(id, $"S{id}", 45.7, 7.3, elevation);
+    private static StationPlace Place(int id, double? elevation) => new(id, $"S{id}", 45.7, 7.3, elevation, null);
 
     private static Dictionary<Parameter, HourGrid> Series(IEnumerable<(DateTimeOffset At, double Celsius)> hours) =>
         new() { [Parameter.Temperature] = HourGrid.Of([.. hours.OrderBy(h => h.At).Select(h => new HourValue(h.At, (float)h.Celsius))]) };

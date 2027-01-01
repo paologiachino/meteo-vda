@@ -129,7 +129,7 @@ no bands, no months, and one percentage in "Soglie".
   always the same ones. The event is at least **3** hot days in a row, one event for each
   band. A day takes the threshold of its own month.
 - A station without an elevation does not count.
-- If a confirmed foehn falls in the same days, the event says "con foehn".
+- If a foehn falls in the same days, the event says "con foehn".
 
 Starting values, in °C, estimates to be corrected:
 
@@ -150,7 +150,11 @@ Starting values, in °C, estimates to be corrected:
   is back at 60%, or when the measurements stop.
 - The amount is the rise in temperature, from the hour compared with to the highest of the
   episode, with the lowest humidity and the strongest wind.
-- With at least **2** stations in the same hours it is "Foehn"; with one, "Foehn possibile".
+- In a same hour at least **3** stations see it, in at least **2** zones of the maps, with at most
+  **500 m** of elevation between the lowest and the highest of them. Less than that is not an event:
+  one station alone gave too many that were not foehn. Who saw it then at another elevation is in the
+  event too. A station without an elevation does not count, one out of the zones is of no zone.
+- A foehn of only one valley is then not seen: the number of zones can be lowered to 1.
 - The direction is shown and excludes nothing. The region's
   forecasts link foehn to northerly winds at height (from the summary of a web search, the
   bulletins were not read), but near the ground the wind follows the terrain: in the case
@@ -187,7 +191,7 @@ its last hot day is today or yesterday.
 
 - `GET /events?from=&to=&type=`: the events that touch the period, 366 days at most, the
   latest first; `type` is optional. For each: type, start, end, whether it is going on,
-  whether it is confirmed (foehn), band and "with foehn" (heat), "may be snow" (rain), and
+  band and "with foehn" (heat), "may be snow" (rain), and
   the stations with their name, elevation, start, end and amounts, each with its unit and time. Also
   when the events were calculated.
 - `GET /events/thresholds`: the thresholds in use, the starting ones, the limits of each, and
@@ -212,7 +216,8 @@ Protection of the `PUT`, without a login:
 | Coldest rain | -5 to 5 °C |
 | Distance between stations | 5 to 50 km |
 | Foehn: humidity lost; below | 10 to 60 points; 20 to 60% |
-| Foehn: temperature rise; wind; stations | 1 to 10 °C; 2 to 20 m/s; 2 to 10 |
+| Foehn: temperature rise; wind | 1 to 10 °C; 2 to 20 m/s |
+| Foehn: stations together; zones | 2 to 20; 1 to 10 |
 | Foehn: first and last month | any, also across the new year |
 
 The day it is reachable from the internet, the `PUT` needs a login first.
@@ -226,10 +231,10 @@ The day it is reachable from the internet, the `PUT` needs a login first.
     Fino a +34 cm (Lago Goillet) · 9 stazioni
 
     PASSATI
-    Foehn possibile                       23 dic, 22:00 - 24 dic, 02:00
-    Fino a +6,6 °C (La Grande Tête) · una sola stazione
+    Foehn                                 23 dic, 22:00 - 24 dic, 02:00
+    Fino a +6,6 °C (La Grande Tête) · 3 stazioni
 
-(The snowfall is made up.)
+(The snowfall is made up, and so are the other stations of the foehn.)
 
 - Those going on first, then the others from the latest. Filter by type and by period: 30
   days (at first), 3 months, a year. Both are in the address. Each type has its sign, in
@@ -267,7 +272,7 @@ The day it is reachable from the internet, the `PUT` needs a login first.
 
 - Rules, without a database: a jump that comes back; snow at 2 stations and at 3; 3 stations
   too far apart; rain at 1 station; snow in a heated gauge; missing hours; hot days across two
-  months; two hot days; warm and dry without wind; one foehn station and two; a change of legal
+  months; two hot days; warm and dry without wind; foehn at too few stations or zones, or too far apart in elevation; a change of legal
   time; the recorded case.
 - On a real PostgreSQL: events replaced as a whole, a failed calculation that changes nothing,
   two saves at once, limits, history, a form that is not JSON.

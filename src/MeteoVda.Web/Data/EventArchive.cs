@@ -164,8 +164,8 @@ public sealed class EventArchive(NpgsqlDataSource database, TimeProvider time)
 
         // The heat ends at a midnight, which is of the day after
         await using var command = Command(connection, """
-            SELECT e.id, e.type, e.started_at, e.ended_at, e.confirmed, e.with_foehn,
-                   s.id, s.name, s.latitude, s.longitude, s.elevation_m, es.started_at, es.ended_at, es.may_be_snow, es.amounts
+            SELECT e.id, e.type, e.started_at, e.ended_at, e.with_foehn,
+                   s.id, s.name, s.latitude, s.longitude, s.elevation_m, s.municipality, es.started_at, es.ended_at, es.may_be_snow, es.amounts
             FROM events e
             JOIN event_stations es ON es.event_id = e.id
             JOIN stations s ON s.id = es.station_id
@@ -183,10 +183,10 @@ public sealed class EventArchive(NpgsqlDataSource database, TimeProvider time)
             {
                 events.Add((reader.GetInt64(0), new(
                     EventNames.Type(reader.GetString(1))!.Value, Instant(2), Instant(3),
-                    reader.GetBoolean(4), reader.GetBoolean(5), []), []));
+                    reader.GetBoolean(4), []), []));
             }
             events[^1].Stations.Add(new(
-                new(reader.GetInt32(6), reader.GetString(7), Number(8), Number(9), Number(10)),
+                new(reader.GetInt32(5), reader.GetString(6), Number(7), Number(8), Number(9), reader.IsDBNull(10) ? null : reader.GetString(10)),
                 new(Instant(11), Instant(12), JsonSerializer.Deserialize<Amount[]>(reader.GetString(14))!, reader.GetBoolean(13))));
         }
         return new(calculatedAt, measuredSince, [.. events.Select(e => e.Event with { Stations = EventFinder.Ordered(e.Stations) })]);
@@ -200,13 +200,13 @@ public sealed class EventArchive(NpgsqlDataSource database, TimeProvider time)
     private static async Task<IReadOnlyList<StationSeries>> SeriesAsync(NpgsqlConnection connection, CancellationToken cancellationToken)
     {
         var stations = new Dictionary<int, (StationSeries Station, Dictionary<Parameter, HourGrid> Series)>();
-        await using (var command = Command(connection, "SELECT id, name, latitude, longitude, elevation_m FROM stations"))
+        await using (var command = Command(connection, "SELECT id, name, latitude, longitude, elevation_m, municipality FROM stations"))
         {
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
             while (await reader.ReadAsync(cancellationToken))
             {
                 var series = new Dictionary<Parameter, HourGrid>();
-                stations.Add(reader.GetInt32(0), (new(new(reader.GetInt32(0), reader.GetString(1), Number(2), Number(3), Number(4)), series), series));
+                stations.Add(reader.GetInt32(0), (new(new(reader.GetInt32(0), reader.GetString(1), Number(2), Number(3), Number(4), reader.IsDBNull(5) ? null : reader.GetString(5)), series), series));
 
                 double? Number(int column) => reader.IsDBNull(column) ? null : reader.GetDouble(column);
             }
@@ -303,17 +303,17 @@ public sealed class EventArchive(NpgsqlDataSource database, TimeProvider time)
         await using var batch = new NpgsqlBatch(connection) { Timeout = CalculationLimitSeconds };
         foreach (var found in events)
         {
+            // "confirmed" was false for a foehn of too few stations, which is no longer an event
             var command = new NpgsqlBatchCommand("""
                 WITH event AS (
-                    INSERT INTO events (type, started_at, ended_at, confirmed, with_foehn) VALUES ($1, $2, $3, $4, $5) RETURNING id)
+                    INSERT INTO events (type, started_at, ended_at, confirmed, with_foehn) VALUES ($1, $2, $3, true, $4) RETURNING id)
                 INSERT INTO event_stations (event_id, station_id, started_at, ended_at, may_be_snow, amounts)
                 SELECT event.id, s.station_id, s.started_at, s.ended_at, s.may_be_snow, s.amounts::jsonb
-                FROM event, unnest($6, $7, $8, $9, $10) AS s (station_id, started_at, ended_at, may_be_snow, amounts)
+                FROM event, unnest($5, $6, $7, $8, $9) AS s (station_id, started_at, ended_at, may_be_snow, amounts)
                 """);
             command.Parameters.Add(new() { Value = found.Type.Name() });
             command.Parameters.Add(new() { Value = found.Start });
             command.Parameters.Add(new() { Value = found.End });
-            command.Parameters.Add(new() { Value = found.Confirmed });
             command.Parameters.Add(new() { Value = found.WithFoehn });
             command.Parameters.Add(new() { Value = found.Stations.Select(s => s.Station.Id).ToArray() });
             command.Parameters.Add(new() { Value = found.Stations.Select(s => s.Spell.Start).ToArray() });

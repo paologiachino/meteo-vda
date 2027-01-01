@@ -111,7 +111,7 @@ describe('ThresholdsPage', () => {
     expect(field('foehn_first_month')).toBeInstanceOf(HTMLSelectElement);
     expect(field('heat_percentage').value).toBe('90');
     expect(text()).toContain('negli altri anni in archivio');
-    expect(page().querySelectorAll('input, select').length).toBe(18);
+    expect(page().querySelectorAll('input, select').length).toBe(19);
     expect(text()).toContain('Nessuna modifica: sono in uso i valori iniziali.');
     // Each has a name for who does not see the page
     for (const input of page().querySelectorAll('input, select')) {
@@ -133,7 +133,7 @@ describe('ThresholdsPage', () => {
     await press('Salvataggio…');
     expect(saved.length).toBe(1);
     expect(saved[0].basedOn).toBe(7);
-    expect(Object.keys(saved[0].values).length).toBe(18);
+    expect(Object.keys(saved[0].values).length).toBe(19);
     expect(saved[0].values['snow_24_hours']).toBe(12.5);
     expect(saved[0].values['foehn_wind_speed']).toBe(5);
 
