@@ -122,11 +122,11 @@ public sealed class LatestTests
     }
 
     [Fact]
-    public async Task A_suspicious_jump_is_what_the_hours_after_do_not_explain()
+    public async Task A_suspicious_jump_is_too_much_for_the_snow()
     {
         await using var api = await StartAsync(4);
-        await SaveAsync(api, 1, Parameter.SnowDepth, 0, [.. Enumerable.Repeat<double?>(50, 6), .. Enumerable.Repeat<double?>(65, 9)]); // confirmed
-        await SaveAsync(api, 2, Parameter.SnowDepth, 12, 50, 50, 65); // not yet
+        await SaveAsync(api, 1, Parameter.SnowDepth, 0, [.. Enumerable.Repeat<double?>(50, 6), .. Enumerable.Repeat<double?>(65, 9)]);
+        await SaveAsync(api, 2, Parameter.SnowDepth, 12, 50, 50, 65); // just now
         await SaveAsync(api, 3, Parameter.SnowDepth, 0, [.. Enumerable.Repeat<double?>(50, 6), .. Enumerable.Repeat<double?>(333, 9)]);
         await SaveAsync(api, 4, Parameter.SnowDepth, 14 - 74, 10, 90); // before the 72 hours
         await SaveAsync(api, 4, Parameter.SnowDepth, 13, 90, 90);
@@ -135,7 +135,7 @@ public sealed class LatestTests
             .Select(s => s.GetProperty("snow_suspicious_jump_72_hours")).ToList();
 
         Assert.Equal(JsonValueKind.Null, jumps[0].ValueKind);
-        Assert.Equal(15, jumps[1].GetDouble());
+        Assert.Equal(JsonValueKind.Null, jumps[1].ValueKind);
         Assert.Equal(283, jumps[2].GetDouble());
         Assert.Equal(JsonValueKind.Null, jumps[3].ValueKind);
     }

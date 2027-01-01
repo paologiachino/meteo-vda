@@ -89,11 +89,11 @@ measured, so what passes the threshold is valid; an event that was missed cannot
 - An hour counts when the snow is at least **10 cm** higher than 24 hours before, between
   medians of 6 hours, as in `ConditionsRules`.
 - It does not count if in the hours compared (30) the sensor jumped: the "salto sospetto" of
-  the snow page. A change of more than 10 cm from one hour to the next is judged by the 6 hours
-  after it (changed on 2027-01-01: before, each was a jump, also when it was snow).
-  If most of it goes away the values in between are left out of the calculation, and there was
-  no jump. If it stays it is snow up to 50 cm, and a jump over them. Until the 6 hours are
-  measured it is a jump. Behind missing hours the limits are never less than 5 cm for each.
+  the snow page, a change of more than 50 cm from one hour to the next. Up to them it is snow at
+  once. When most of a change of more than 10 cm, also of a larger one, goes away within 6 hours,
+  the values in between are left out and there was no jump: the next calculation corrects the
+  event, or takes it away. Behind missing hours the limits are never less than 5 cm for each.
+  (Changed on 2027-01-01: before, each change of more than 10 cm was a jump, also when it was snow.)
   The archive and the charts keep what was measured.
 - Those 50 cm were chosen by the owner on the archive, on 2027-01-01 (20 at first). In three
   years and 38 stations, 11 rises over 20 cm stayed. In three of them, of 22, 45 and 48 cm, most of the

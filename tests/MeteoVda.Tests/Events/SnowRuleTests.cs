@@ -33,7 +33,7 @@ public sealed class SnowRuleTests
     [Theory]
     [InlineData(62, 12)]
     [InlineData(100, 50)]
-    public void Much_snow_in_an_hour_is_snow_when_the_hours_after_confirm_it(double after, double rise) =>
+    public void Much_snow_in_an_hour_is_snow_when_it_stays(double after, double rise) =>
         Assert.Equal(rise, Assert.Single(Spells([.. Same(50, 30), .. Same(after, 30)])).Amounts[0].Value);
 
     [Fact]

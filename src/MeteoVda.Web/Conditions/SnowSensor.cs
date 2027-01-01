@@ -9,26 +9,27 @@ public sealed record SnowJump(DateTimeOffset At, decimal Centimeters);
 public sealed record SnowReading(IReadOnlyList<HourValue> Hours, IReadOnlyList<SnowJump> Jumps);
 
 /// <summary>
-/// Tells the snow from its sensor, which is noisy (docs/source-notes.md). A sudden change is judged
-/// by the hours after it: when the depth comes back it was the sensor, when it stays it can be snow.
+/// Tells the snow from its sensor, which is noisy (docs/source-notes.md). A sudden change is snow
+/// unless it is too much for it. When the depth comes back in the hours after it was the sensor: what was
+/// calculated in the meantime is then calculated again without those values.
 /// The archive keeps what was measured: only what is calculated leaves values out.
 /// </summary>
 public static class SnowSensor
 {
-    /// <summary>From one hour to the next: up to this there is nothing to judge.</summary>
+    /// <summary>From one hour to the next: up to this nobody looks whether it comes back.</summary>
     public const decimal SuspiciousStepCm = 10;
 
     /// <summary>
-    /// The most that the hours after can confirm: more is the sensor, also when it stays. Chosen on the
-    /// archive, where the stations around confirm snowfalls of 45 and 48 cm.
+    /// The most that can be snow: more is the sensor, also when it stays. Chosen on the archive, where
+    /// the stations around confirm snowfalls of 45 and 48 cm.
     /// </summary>
-    public const decimal ConfirmedStepCm = 50;
+    public const decimal LargestSnowStepCm = 50;
 
     /// <summary>Behind some missing hours it can have snowed so much in each, and not more.</summary>
     public const decimal FastestSnowCmPerHour = 5;
 
-    /// <summary>In so many hours the depth comes back, or the change is confirmed.</summary>
-    public const int HoursToConfirm = 6;
+    /// <summary>What comes back later than this was not a wrong value for a moment.</summary>
+    public const int HoursToComeBack = 6;
 
     /// <param name="hours">In order of time.</param>
     public static SnowReading Read(IReadOnlyList<HourValue> hours)
@@ -50,8 +51,7 @@ public static class SnowSensor
                         i = back - 1;
                         continue;
                     }
-                    var confirmed = hours[^1].At - hours[i].At >= TimeSpan.FromHours(HoursToConfirm);
-                    if (!confirmed || Math.Abs(change) > Math.Max(ConfirmedStepCm, couldHaveSnowed))
+                    if (Math.Abs(change) > Math.Max(LargestSnowStepCm, couldHaveSnowed))
                     {
                         jumps.Add(new(hours[i].At, Math.Abs(change)));
                     }
@@ -69,7 +69,7 @@ public static class SnowSensor
     private static int? BackAt(IReadOnlyList<HourValue> hours, int changed, decimal before, decimal change)
     {
         var near = Math.Min(Math.Abs(change) / 2, SuspiciousStepCm);
-        for (var i = changed + 1; i < hours.Count && hours[i].At - hours[changed].At <= TimeSpan.FromHours(HoursToConfirm); i++)
+        for (var i = changed + 1; i < hours.Count && hours[i].At - hours[changed].At <= TimeSpan.FromHours(HoursToComeBack); i++)
         {
             // Also beyond the depth of before, on the other side
             if ((hours[i].Exact() - before) * Math.Sign(change) <= near)
