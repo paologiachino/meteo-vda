@@ -22,9 +22,11 @@ import { ChartHandle, ChartOption, ChartRenderer } from './chart-renderer';
     @if (failed()) {
       <p class="text-sm text-muted">Non è stato possibile disegnare il grafico.</p>
     }
+    <!-- Clipped: a tooltip, also hidden, stays where it was when the chart becomes narrower, and would
+         make the page wider than the window -->
     <div
       #chart
-      class="h-44 w-full"
+      class="h-44 w-full overflow-clip"
       [class.hidden]="failed()"
       role="img"
       [attr.aria-label]="label()"
