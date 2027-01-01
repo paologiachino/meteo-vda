@@ -1,0 +1,23 @@
+info:
+  name: List stations
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/stations"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  The active stations by name: position, elevation, and for each parameter it
+  measures the instant of the last measurement. Empty until the collection has run.
+
+  `429` over 600 requests a minute.

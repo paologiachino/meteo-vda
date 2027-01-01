@@ -1,0 +1,24 @@
+info:
+  name: List webcams
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/webcams"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  The webcams of the region by name, from a list kept by hand in `WebcamList.cs`.
+
+  The service neither asks the sources nor keeps the photos. Each webcam has
+  either `image_url`, the last photo, or `embed_url`, to be shown in an iframe.
+  The position is `null` when it is not known for sure.

@@ -1,0 +1,8 @@
+# The default rules, except for one value: the made-up token that stands for the
+# source's in tests and recorded answers.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Made-up token of the tests"
+regexes = ['''^0123456789abcdef0123456789abcdef01234567$''']

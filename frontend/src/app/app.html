@@ -1,0 +1,32 @@
+<div class="flex min-h-dvh flex-col">
+  <!-- Above the popover of the map too -->
+  <header class="sticky top-0 z-10 bg-navy text-paper">
+    <div
+      class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-1 px-4 sm:gap-x-8 sm:px-6"
+    >
+      <!-- On a phone the menu is under the name: less room around both -->
+      <a routerLink="/" class="pt-2 font-logo text-lg font-semibold sm:py-3">Meteo VdA</a>
+      <nav aria-label="Pagine" class="flex gap-4 text-sm sm:gap-6">
+        @for (page of pages; track page.path) {
+          <a
+            [routerLink]="page.path"
+            routerLinkActive="border-coral! text-white"
+            [routerLinkActiveOptions]="{
+              paths: 'exact',
+              queryParams: 'ignored',
+              fragment: 'ignored',
+              matrixParams: 'ignored',
+            }"
+            ariaCurrentWhenActive="page"
+            class="border-b-2 border-transparent pt-1 pb-2 text-muted-on-navy hover:text-white sm:py-3"
+            >{{ page.name }}</a
+          >
+        }
+      </nav>
+    </div>
+  </header>
+  <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
+    <router-outlet />
+  </main>
+  <app-site-footer />
+</div>

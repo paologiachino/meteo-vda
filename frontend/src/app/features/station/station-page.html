@@ -1,0 +1,91 @@
+<a routerLink="/" class="text-sm font-medium text-coral-deep underline">Tutte le stazioni</a>
+@if (station(); as s) {
+  <div class="mt-2 mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+    <div>
+      <h1 class="text-2xl font-semibold wrap-break-word">{{ s.name }}</h1>
+      <p class="text-sm text-muted">{{ place() }}</p>
+    </div>
+    <app-station-refresh [station]="s.id" (updated)="reload()" />
+  </div>
+  <app-stations-status />
+  @if (last().length > 0) {
+    <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" aria-label="Ultimi valori">
+      @for (value of last(); track value.label) {
+        <div class="rounded-2xl border border-line bg-white p-3">
+          <dt class="text-xs text-muted">{{ value.label }}</dt>
+          <dd [class.text-muted]="value.old">
+            <span class="block text-lg font-semibold tabular-nums">{{ value.value }}</span>
+            <span class="block text-xs text-muted">{{ value.when }}</span>
+          </dd>
+        </div>
+      }
+    </dl>
+  } @else {
+    <p class="rounded-2xl border border-line bg-white p-4 text-sm">
+      @if (lastMeasured(); as when) {
+        Nessuna misura nelle ultime 24 ore. L'ultima è di {{ when }}.
+      } @else {
+        Di questa stazione non c'è nessuna misura.
+      }
+    </p>
+  }
+  @if (s.parameters.length > 0) {
+    <section aria-label="Andamento" class="mt-6">
+      <app-choice
+        label="Periodo"
+        [options]="periods"
+        [selected]="period()"
+        (selectedChange)="choose($event)"
+      />
+      @if (series.failed()) {
+        <div
+          role="alert"
+          class="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white p-4 text-sm"
+        >
+          <p>Non è stato possibile leggere i dati del periodo.</p>
+          <button
+            type="button"
+            class="cursor-pointer rounded-lg border border-line px-3 py-1.5 font-medium hover:bg-pearl"
+            (click)="reload()"
+          >
+            Riprova
+          </button>
+        </div>
+      } @else if (series.loading() && !series.data()) {
+        <p role="status" class="mt-4 text-sm text-muted">Leggo i dati…</p>
+      }
+      <div
+        class="mt-4 flex flex-col gap-4"
+        [class.opacity-50]="series.loading() || series.failed()"
+        [attr.aria-busy]="series.loading()"
+      >
+        @for (chart of charts(); track chart.parameter) {
+          <article class="rounded-2xl border border-line bg-white p-4">
+            <div class="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
+              <h2 class="font-semibold">{{ chart.title }}</h2>
+              <p class="text-sm text-muted">{{ chart.summary }}</p>
+            </div>
+            @if (chart.option; as option) {
+              <app-chart
+                group="station"
+                [option]="option"
+                [label]="chart.title + '. ' + chart.summary"
+              />
+              @if (chart.missing) {
+                <p class="mt-1 text-xs text-muted">{{ chart.missing }}</p>
+              }
+            } @else {
+              <p class="text-sm text-muted">Nessuna misura in questo periodo.</p>
+            }
+          </article>
+        }
+      </div>
+    </section>
+  }
+} @else if (store.stations()) {
+  <h1 class="mt-2 text-2xl font-semibold">Stazione non trovata</h1>
+  <p class="mt-2 text-muted">Il numero è sbagliato, o la stazione non è più attiva.</p>
+} @else {
+  <h1 class="sr-only">Stazione</h1>
+  <div class="mt-4"><app-stations-status /></div>
+}

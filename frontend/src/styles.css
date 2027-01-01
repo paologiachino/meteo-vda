@@ -1,0 +1,50 @@
+/* Global styles: Tailwind's base layer, components and utility classes */
+@import 'tailwindcss';
+
+/* Fonts are bundled with the app (no request to Google Fonts). Sora is only for the name in the header. */
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/sora/600.css';
+
+/*
+ * Zonedose's palette, so that the two sites look related: paper is the page, white the cards,
+ * navy the structure and the text, coral the accent. Links on light backgrounds use coral-deep.
+ */
+@theme {
+  --color-paper: #fbfaf7;
+  --color-pearl: #f4f1ea;
+  --color-pearl-deep: #e9e4d8;
+  --color-line: #e6e0d3;
+  --color-hairline: #ece7dc;
+  --color-navy: #151b2c;
+  --color-muted: #6b6558;
+  --color-muted-on-navy: #b3b8c6;
+  --color-coral: #ff5a4e;
+  --color-coral-deep: #b42e25;
+
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-logo: 'Sora', ui-sans-serif, sans-serif;
+
+  --radius-2xl: 0.875rem;
+}
+
+/* The header stays on top: what the keyboard reaches must not end up under it. */
+html {
+  scroll-padding-top: 5.5rem;
+}
+
+/* The credits of the map, which nothing may cover: not even a popover. */
+.maplibregl-ctrl-bottom-right {
+  z-index: 4;
+}
+
+/* The buttons of the zoom, as large as the one under them (MapStyleMenu): a finger needs the room */
+.maplibregl-ctrl-group button {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.without-base .maptoolkit-logo {
+  display: none;
+}

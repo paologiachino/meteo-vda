@@ -1,0 +1,31 @@
+info:
+  name: Health
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/health"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.status
+      operator: eq
+      value: ok
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Whether the service can work.
+
+  `200` `{ "status": "ok", "last_read_at": "2026-12-24T14:05:00+00:00" }`:
+  `last_read_at` is when the values of a station were last read from the source,
+  `null` if never. Old values do not change the status.
+
+  `503` with `migrations_pending` when the migrate
+  step has not run for this version, or `database_unavailable` when the database
+  does not answer within 3 seconds.

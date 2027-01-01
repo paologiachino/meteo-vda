@@ -1,0 +1,161 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  # Weekly, so a vulnerability published after the last change still shows up
+  schedule:
+    - cron: "37 5 * * 1"
+
+permissions:
+  contents: read
+
+# Throwaway databases, discarded with their job: the credentials below exist
+# only inside those containers and are not secrets.
+env:
+  METEO_VDA_APP_PASSWORD: ci_app
+  METEO_VDA_MIGRATOR_PASSWORD: ci_migrator
+
+jobs:
+  structure:
+    name: Structure check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Required files
+        run: |
+          for f in README.md CLAUDE.md .env.example .gitignore; do
+            test -f "$f" || { echo "Missing $f"; exit 1; }
+          done
+      - name: No secrets file
+        run: |
+          if git ls-files | grep -E '(^|/)\.env$'; then
+            echo "A .env file is tracked in the repository"; exit 1
+          fi
+      # Against a fake site on the runner: it never contacts the real one
+      - name: Tests of the source probe
+        run: python3 scripts/test_probe_source.py
+
+  dotnet:
+    name: Build and test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      METEO_VDA_TEST_DB_CONNECTION: Host=localhost;Database=meteo_vda_dev;Username=meteo_vda_dev_migrator;Password=ci_migrator
+      METEO_VDA_TEST_DB_APP_CONNECTION: Host=localhost;Database=meteo_vda_dev;Username=meteo_vda_dev_app;Password=ci_app
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      # NuGet audit is on (Directory.Build.props): a vulnerable package,
+      # direct or transitive, fails the restore
+      - name: Restore (with dependency audit)
+        run: dotnet restore MeteoVda.slnx
+      - name: Style check (dotnet format)
+        run: dotnet format MeteoVda.slnx --verify-no-changes --no-restore
+      - name: Build
+        run: dotnet build MeteoVda.slnx --no-restore -c Release
+      # Service containers start before the checkout, so the script cannot be
+      # mounted: it is copied in and run as the superuser, like Compose does.
+      - name: Database roles
+        env: &roles-env
+          CONTAINER: ${{ job.services.postgres.id }}
+        run: &roles |
+          docker cp docker/dev/postgres-init/10_meteo_vda.sh "$CONTAINER":/tmp/10_meteo_vda.sh
+          docker exec -e METEO_VDA_APP_PASSWORD -e METEO_VDA_MIGRATOR_PASSWORD \
+            -e POSTGRES_USER=postgres "$CONTAINER" sh /tmp/10_meteo_vda.sh
+      - name: Test
+        run: dotnet test --solution MeteoVda.slnx --no-build -c Release
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          # Same Node.js version as local development
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Dependency audit
+        run: npm audit --audit-level=high
+      - name: Style check (ESLint, Prettier)
+        run: npm run lint && npm run format:check
+      - name: Test
+        run: npm test -- --watch=false
+      - name: Build
+        run: npm run build
+
+  image:
+    name: Docker image
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          push: false
+          tags: meteo-vda:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Database roles
+        env: *roles-env
+        run: *roles
+      # The image joins the service container's network and reaches it as "postgres"
+      - name: Smoke test
+        env:
+          SMOKE_DB_HOST: postgres
+        run: |
+          scripts/smoke-test-image.sh meteo-vda:ci "${{ job.services.postgres.network }}" "${{ job.services.postgres.id }}"
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # The whole history of what is checked out. Without HEAD it would read every
+      # branch, and a finding in one would fail the pull requests of all the others.
+      - name: Gitleaks (whole history)
+        run: |
+          docker run --rm -v "$PWD":/repo \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+            ghcr.io/gitleaks/gitleaks:v8.24.3 git --log-opts=HEAD --redact --verbose /repo

@@ -1,0 +1,29 @@
+info:
+  name: Start the collection
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/collection"
+  body:
+    type: text
+    data: "{}"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "415"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Reads all the stations from the region's site now, about 95 requests in 8 minutes. As
+  text, as here, it is refused and **asks nothing**: to start it for real, where the
+  collection is on, make the body JSON.
+
+  `202` it has started, or was already under way; `415` it is not JSON; `429` less than an
+  hour from the start of the last, or half an hour from a refusal; `503` the collection
+  is off. The next automatic one is four hours after this.

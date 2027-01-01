@@ -1,0 +1,13 @@
+**/bin
+**/obj
+**/TestResults
+.git
+.github
+.env
+bruno
+docs
+scripts
+tests
+frontend/.angular
+frontend/dist
+frontend/node_modules

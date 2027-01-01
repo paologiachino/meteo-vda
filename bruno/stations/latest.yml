@@ -1,0 +1,25 @@
+info:
+  name: Latest measurements
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/stations/latest"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  For every active station, by number: the last value of each parameter in the last
+  24 hours with its instant, the precipitation of the last 24 hours, the change in
+  snow depth over 24 and 72 hours, and its largest step in one hour. `null` is "no
+  data", never 0.
+
+  `429` over 600 requests a minute.

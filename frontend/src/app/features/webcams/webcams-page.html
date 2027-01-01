@@ -1,0 +1,74 @@
+<h1 class="text-2xl font-semibold">Webcam</h1>
+<p class="mt-1 mb-4 text-sm text-muted">
+  Le immagini non sono in diretta: possono essere di qualche ora fa. Su quelle di LoveVda l'ora è
+  scritta in basso.
+</p>
+@if (store.failed()) {
+  <div
+    role="alert"
+    class="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white p-4 text-sm"
+  >
+    <p>Non è stato possibile leggere l'elenco delle webcam.</p>
+    <button
+      type="button"
+      class="cursor-pointer rounded-lg border border-line px-3 py-1.5 font-medium hover:bg-pearl"
+      (click)="store.load()"
+    >
+      Riprova
+    </button>
+  </div>
+} @else if (!store.webcams()) {
+  <p class="text-sm text-muted" role="status">Leggo le webcam…</p>
+} @else {
+  <input
+    type="search"
+    aria-label="Cerca per nome"
+    placeholder="Cerca per nome"
+    autocomplete="off"
+    class="w-full rounded-lg border border-line bg-white px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-coral sm:max-w-sm sm:text-sm"
+    [value]="search()"
+    (input)="search.set(field.value)"
+    #field
+  />
+  <p class="mt-2 mb-4 text-xs text-muted" role="status">
+    {{ found().length > 0 ? 'Webcam: ' + found().length + '.' : 'Nessuna webcam con questo nome.' }}
+  </p>
+  <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    @for (webcam of found(); track webcam.id) {
+      <li class="flex flex-col rounded-2xl border border-line bg-white p-3">
+        <h2 class="font-semibold wrap-break-word">{{ webcam.name }}</h2>
+        <p class="mb-2 flex flex-wrap justify-between gap-x-3 text-xs text-muted">
+          <span>{{ webcam.elevation_m === null ? '' : webcam.elevation_m + ' m' }}</span>
+          @if (webcam.latitude !== null) {
+            <a
+              routerLink="/"
+              [queryParams]="{ apri: webcam.id }"
+              class="font-medium text-coral-deep underline"
+              >Vedi sulla mappa</a
+            >
+          } @else {
+            <span>Posizione da confermare</span>
+          }
+        </p>
+        @if (isShown(webcam)) {
+          <app-webcam-photo [webcam]="webcam" size="large">
+            <app-webcam-full-screen [webcam]="webcam" />
+          </app-webcam-photo>
+        } @else {
+          <button
+            type="button"
+            class="flex min-h-32 flex-1 cursor-pointer items-center justify-center rounded-lg bg-pearl text-sm font-medium hover:bg-pearl-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral"
+            [attr.aria-label]="'Mostra la webcam: ' + webcam.name"
+            (click)="show(webcam.id)"
+          >
+            Mostra la webcam
+          </button>
+          <div class="mt-1 flex flex-wrap items-center justify-between gap-x-3 text-xs text-muted">
+            <span>Fonte: {{ webcam.source }}</span>
+            <app-webcam-full-screen [webcam]="webcam" />
+          </div>
+        }
+      </li>
+    }
+  </ul>
+}

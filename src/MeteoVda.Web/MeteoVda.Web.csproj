@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <PackageReference Include="AngleSharp" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 0001_name.sql: applied in the order of their number by the migrate step -->
+    <EmbeddedResource Include="Data/Migrations/*.sql" LogicalName="Migrations/%(Filename)" />
+  </ItemGroup>
+</Project>

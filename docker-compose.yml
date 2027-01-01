@@ -1,0 +1,95 @@
+# Development services only: not meant for production.
+#
+# Values come from the .env file next to this one (copy .env.example).
+# No .NET SDK is needed on the host: everything runs in the official SDK image.
+# Ports 8090 and 5433, so it can run beside Zonedose.
+
+name: meteo-vda-dev
+
+x-sdk: &sdk
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  working_dir: /src
+
+x-build-environment: &build-environment
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+  # Build output stays in a volume, not in the working tree
+  UseArtifactsOutput: "true"
+  ArtifactsPath: /artifacts
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      METEO_VDA_APP_PASSWORD: ${METEO_VDA_APP_PASSWORD:?set METEO_VDA_APP_PASSWORD in .env}
+      METEO_VDA_MIGRATOR_PASSWORD: ${METEO_VDA_MIGRATOR_PASSWORD:?set METEO_VDA_MIGRATOR_PASSWORD in .env}
+    ports:
+      # Bound to this machine only, never to the local network
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/dev/postgres-init/10_meteo_vda.sh:/docker-entrypoint-initdb.d/10_meteo_vda.sh:ro
+    healthcheck:
+      # Over TCP: while the script above runs, the server answers on its socket only
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d meteo_vda_dev"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Applies the migrations with the role that owns the tables, then exits
+  migrate:
+    <<: *sdk
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["dotnet", "run", "--project", "src/MeteoVda.Web", "--", "migrate"]
+    environment:
+      <<: *build-environment
+      METEO_VDA_DB_MIGRATION_CONNECTION: Host=db;Database=meteo_vda_dev;Username=meteo_vda_dev_migrator;Password=${METEO_VDA_MIGRATOR_PASSWORD}
+    volumes: &sdk-volumes
+      - ./:/src
+      - nuget:/root/.nuget/packages
+      - web-artifacts:/artifacts
+
+  # The service, with the role that reads and writes rows only. It does not read the
+  # region's site: METEO_VDA_COLLECT is left out on purpose
+  web:
+    <<: *sdk
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    command: ["dotnet", "watch", "run", "--project", "src/MeteoVda.Web", "--non-interactive"]
+    environment:
+      <<: *build-environment
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "8080"
+      DOTNET_USE_POLLING_FILE_WATCHER: "1"
+      METEO_VDA_DB_CONNECTION: Host=db;Database=meteo_vda_dev;Username=meteo_vda_dev_app;Password=${METEO_VDA_APP_PASSWORD}
+    ports:
+      - "127.0.0.1:8090:8080"
+    volumes: *sdk-volumes
+
+  # Tests and style check: docker compose run --rm tests
+  tests:
+    <<: *sdk
+    profiles: [tests]
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "-c", "dotnet test --solution MeteoVda.slnx && dotnet format MeteoVda.slnx --no-restore --verify-no-changes"]
+    environment:
+      <<: *build-environment
+      METEO_VDA_TEST_DB_CONNECTION: Host=db;Database=meteo_vda_dev;Username=meteo_vda_dev_migrator;Password=${METEO_VDA_MIGRATOR_PASSWORD}
+      METEO_VDA_TEST_DB_APP_CONNECTION: Host=db;Database=meteo_vda_dev;Username=meteo_vda_dev_app;Password=${METEO_VDA_APP_PASSWORD}
+    volumes:
+      - ./:/src
+      - nuget:/root/.nuget/packages
+      - test-artifacts:/artifacts
+
+volumes:
+  pgdata:
+  nuget:
+  web-artifacts:
+  test-artifacts:

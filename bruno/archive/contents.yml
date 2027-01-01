@@ -1,0 +1,27 @@
+info:
+  name: What the archive holds
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/archive"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  How far back the archive goes, from how many stations, which values, and the
+  space it takes.
+
+  The counts are of `calculated_at`: they are done again after each collection.
+  The first question after a restart waits for them, some seconds.
+
+  `growth_bytes_per_year` is an estimate from the last 365 days, `null` with less
+  than 30 days of measurements.

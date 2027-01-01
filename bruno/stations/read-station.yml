@@ -1,0 +1,33 @@
+info:
+  name: Read station
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/stations/:id/read"
+  params:
+    - name: id
+      value: "0"
+      type: path
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: neq
+      value: "500"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Reads a station from the region's site now, instead of at the next collection. **With
+  a real number it asks the site**, where the collection is on: the number here is of no
+  station.
+
+  `read` is true if it was read; false if that was done less than an hour ago, since the
+  measurements are hourly, and the site was not asked. `read_at` is when. It can take
+  some seconds.
+
+  `404` no such station, `429` more than 10 readings in the last hour, whoever asked,
+  `503` not now: the collection is off or under way, or the site does not answer.

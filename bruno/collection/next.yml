@@ -1,0 +1,25 @@
+info:
+  name: Next collection
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/collection"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  When all the stations are read next, and how the last time went.
+
+  `next_at` is `null` while they are read (`running`) or with the collection off
+  (`enabled` false). From `can_start_at`, which can be past, a person can have them read.
+  `last_outcome`: `done`, `partial` (some station could not be read: it is normal),
+  `refused` by the site, `failed`; `null` if there was none or it has not ended.

@@ -1,0 +1,89 @@
+<h1 class="text-2xl font-semibold">Eventi naturali</h1>
+<div class="mt-4 mb-4 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-x-10">
+  <div>
+    <p class="mb-1.5 text-xs text-muted" aria-hidden="true">Tipo</p>
+    <app-choice
+      label="Tipo"
+      [options]="kinds"
+      [selected]="kind()"
+      (selectedChange)="chooseKind($event)"
+    />
+  </div>
+  <div>
+    <p class="mb-1.5 text-xs text-muted" aria-hidden="true">Periodo</p>
+    <app-choice
+      label="Periodo"
+      [options]="periods"
+      [selected]="period()"
+      (selectedChange)="choosePeriod($event)"
+    />
+  </div>
+  <div>
+    <p class="mb-1.5 text-xs text-muted" aria-hidden="true">Stagione</p>
+    <app-choice
+      label="Stagione"
+      [options]="seasons"
+      [selected]="season()"
+      (selectedChange)="chooseSeason($event)"
+    />
+  </div>
+</div>
+<app-stations-status consequence="gli eventi dopo mancano" />
+@if (failed() && !store.failed()) {
+  <div
+    role="alert"
+    class="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white p-4 text-sm"
+  >
+    <p>Il servizio meteo non risponde.</p>
+    <button
+      type="button"
+      class="cursor-pointer rounded-lg border border-line px-3 py-1.5 font-medium hover:bg-pearl"
+      (click)="retry()"
+    >
+      Riprova
+    </button>
+  </div>
+}
+<div [class.opacity-50]="answer() && (loading() || failed())" [attr.aria-busy]="loading()">
+  <p role="status" class="text-sm text-muted">
+    @if (nothing(); as text) {
+      {{ text }}
+    } @else if (loading() && groups().length === 0 && store.stations()) {
+      Leggo gli eventi…
+    }
+  </p>
+  @for (group of groups(); track group.title) {
+    <section class="mb-6">
+      <h2 class="mb-2 font-semibold">{{ group.title }}</h2>
+      <div class="divide-y divide-hairline overflow-hidden rounded-2xl border border-line bg-white">
+        @for (event of group.events; track event.key) {
+          <a
+            [routerLink]="event.address"
+            class="flex gap-3 px-3 py-3 hover:bg-pearl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-coral sm:px-4"
+          >
+            <app-sign [path]="event.sign" class="mt-0.5 text-muted" />
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+                <h3 class="font-medium">{{ event.title }}</h3>
+                <p class="text-sm text-muted">{{ event.when }}</p>
+              </div>
+              <p class="mt-0.5 text-sm wrap-break-word">{{ event.summary }}</p>
+            </div>
+            <span class="self-center text-muted" aria-hidden="true">›</span>
+          </a>
+        }
+      </div>
+    </section>
+  }
+</div>
+<div class="mt-4 flex max-w-3xl flex-col gap-1 text-xs text-muted">
+  <p>
+    Eventi trovati dalle misure, con regole nostre: non è un avviso ufficiale.
+    @if (calculated(); as when) {
+      Cercati {{ when }}.
+    }
+  </p>
+  @for (rule of rules(); track $index) {
+    <p>{{ rule }}</p>
+  }
+</div>

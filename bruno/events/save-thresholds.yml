@@ -1,0 +1,33 @@
+info:
+  name: Save thresholds
+  type: http
+  seq: 3
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/v1/events/thresholds"
+  body:
+    type: json
+    data: |-
+      { "based_on": null, "values": {} }
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Changes the thresholds and finds the events again, which takes some seconds. Without
+  the values, as here, it is refused and **changes nothing**.
+
+  `values` has all the thresholds, by name; `based_on` the `id` of those that were
+  changed. It answers with the new `id` and the events of the last 365 days, by type,
+  `before` and `after`. Nothing different: the same `id`.
+
+  `400` a value is missing or out of its limits, with its name; `409` others were saved
+  meanwhile; `415` it is not JSON; `503` a calculation is under way. If the events
+  cannot be found nothing is saved.

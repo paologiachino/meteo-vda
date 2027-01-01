@@ -1,0 +1,37 @@
+info:
+  name: Conditions near points
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/conditions"
+  body:
+    type: json
+    data: |-
+      {
+        "points": [
+          { "lat": 45.7, "lon": 6.9, "elevation": 2000 },
+          { "lat": 45.9, "lon": 7.6 }
+        ]
+      }
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  The conditions near at most 50 points, in order: `current`, `last_24_hours` and
+  `last_72_hours`. Each value comes from the nearest station within 15 km and 500 m
+  of height that has it, with its instant,
+  the station with its position, and how far it is. `null` is "no data",
+  never zero. `can_read_stations`: whether Read station can work, so whether the
+  collection is on.
+
+  The points are neither stored nor logged. `400` says what is wrong, without
+  repeating them; `413` over 64 KB.

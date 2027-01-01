@@ -1,0 +1,412 @@
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+
+import { station } from '../../core/fake-stations';
+import { framed, webcam } from '../../core/fake-webcams';
+import { Webcam } from '../../core/meteo-api.types';
+import { Station, StationsStore } from '../../core/stations.store';
+import { WebcamsStore } from '../../core/webcams.store';
+import { MapPage, SEARCH_DELAY_MS } from './map-page';
+import { MapView, StationMapRenderer } from './station-map';
+
+@Component({ template: '' })
+class Elsewhere {}
+
+const NOW = '2026-12-25T08:00:00Z';
+const at = '2026-12-25T07:00:00Z';
+const temperature = (value: number, when = at) => ({ temperature: { value, at: when } });
+
+describe('MapPage', () => {
+  const store = {
+    stations: signal<readonly Station[] | null>(null),
+    lastReadAt: signal<string | null | undefined>(undefined),
+    loading: signal(false),
+    failed: signal(false),
+    now: signal(new Date(NOW)),
+    load: vi.fn(),
+  };
+  const webcams = {
+    webcams: signal<readonly Webcam[] | null>(null),
+    failed: signal(false),
+    load: vi.fn(),
+  };
+  let view: MapView;
+  let harness: RouterTestingHarness;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date(NOW), toFake: ['Date'] });
+    store.load.mockClear();
+    webcams.webcams.set([]);
+    webcams.failed.set(false);
+    store.failed.set(false);
+    store.lastReadAt.set(at);
+    store.stations.set([
+      station(1, { name: 'Lago Goillet', elevation: 2541, last: temperature(-5) }),
+      station(2, {
+        name: 'Cogne',
+        municipality: 'Cogne',
+        elevation: 1785,
+        last: { ...temperature(-9), snow_depth: { value: 30, at } },
+      }),
+      station(3, {
+        name: 'Donnas',
+        elevation: 341,
+        last: temperature(-20, '2026-12-24T22:00:00Z'),
+      }),
+      station(4, { name: 'Bard', elevation: null }),
+      station(5, { name: 'Senza posto', latitude: null, longitude: null, last: temperature(4) }),
+    ]);
+    const handle = {
+      show: (shown: MapView) => (view = shown),
+      setStyle: async () => true,
+      remove: () => undefined,
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: '', pathMatch: 'full', component: MapPage },
+          { path: 'altrove', component: Elsewhere },
+        ]),
+        { provide: StationsStore, useValue: store },
+        { provide: WebcamsStore, useValue: webcams },
+        { provide: StationMapRenderer, useValue: { render: async () => handle } },
+      ],
+    });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  async function open(address: string) {
+    harness = await RouterTestingHarness.create(address);
+    await harness.fixture.whenStable();
+  }
+  const page = () => harness.routeNativeElement!;
+  const names = () =>
+    [...page().querySelectorAll('li a > span:first-child > span:first-child')].map((e) =>
+      e.textContent?.trim(),
+    );
+  const onMap = () => view.markers.map((marker) => marker.id);
+  const press = async (text: string) => {
+    [...page().querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!.click();
+    await harness.fixture.whenStable();
+  };
+  const quota = () => page().querySelector<HTMLSelectElement>('[data-quota]')!;
+  const chooseQuota = async (value: string) => {
+    quota().value = value;
+    quota().dispatchEvent(new Event('change'));
+    await harness.fixture.whenStable();
+  };
+  const type = (text: string) => {
+    const input = page().querySelector('input')!;
+    input.value = text;
+    input.dispatchEvent(new Event('input'));
+  };
+  const address = () => TestBed.inject(Router).url;
+
+  it('lists the coldest first and the old ones last, and maps those with a position', async () => {
+    await open('/');
+    expect(store.load).toHaveBeenCalledOnce();
+    expect(names()).toEqual(['Cogne', 'Lago Goillet', 'Senza posto', 'Donnas']);
+    expect(onMap()).toEqual([2, 1, 3]);
+    expect(view.markers[2]).toMatchObject({ short: '-20,0', old: true });
+    expect(view.markers[2].label).toBe('Donnas: temperatura -20,0\u00a0°C, ieri 23:00');
+    expect(page().querySelector('li:last-child')?.textContent).toContain('ieri 23:00');
+    expect(page().textContent).toContain('1 stazione non ha questa misura');
+  });
+
+  it('changes the quantity, in the address too', async () => {
+    await open('/');
+    await press('Neve');
+    expect(onMap()).toEqual([2]);
+    expect(address()).toBe('/?grandezza=neve');
+    await press('Temperatura');
+    expect(address()).toBe('/');
+  });
+
+  it('opens as the address says', async () => {
+    await open('/?quota=2500&cerca=lago');
+    expect(names()).toEqual(['Lago Goillet']);
+    expect(page().querySelector('input')?.value).toBe('lago');
+    expect(quota().selectedOptions[0].textContent?.trim()).toBe('2500-3000\u00a0m');
+  });
+
+  it('has the elevations of the events, those with a station', async () => {
+    await open('/');
+    expect([...quota().options].map((option) => option.textContent?.trim())).toEqual([
+      'Tutte',
+      '2500-3000\u00a0m',
+      '1500-2000\u00a0m',
+      'Sotto 500\u00a0m',
+    ]);
+    // The lowest too: its address is a zero
+    await chooseQuota('0');
+    expect(names()).toEqual(['Donnas']);
+    expect(onMap()).toEqual([3]);
+    expect(address()).toBe('/?quota=0');
+    await chooseQuota('');
+    expect(names()).toHaveLength(4);
+    expect(address()).toBe('/');
+  });
+
+  it('shows all of them when the address asks for an elevation without stations', async () => {
+    await open('/?quota=4000');
+    expect(names()).toHaveLength(4);
+    expect(quota().selectedOptions[0].textContent?.trim()).toBe('Tutte');
+  });
+
+  it('searches while typing, and writes the address once', async () => {
+    await open('/');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+    type('co');
+    type('cogn');
+    await harness.fixture.whenStable();
+    expect(names()).toEqual(['Cogne']);
+    expect(onMap()).toEqual([2]);
+    await new Promise((resolve) => setTimeout(resolve, SEARCH_DELAY_MS + 50));
+    expect(navigate).toHaveBeenCalledOnce();
+    expect(address()).toBe('/?cerca=cogn');
+  });
+
+  it('writes nothing after the page was left', async () => {
+    await open('/');
+    type('cogn');
+    await harness.navigateByUrl('/altrove');
+    await new Promise((resolve) => setTimeout(resolve, SEARCH_DELAY_MS + 50));
+    expect(address()).toBe('/altrove');
+  });
+
+  it('goes back to the plain page from the menu', async () => {
+    await open('/?grandezza=neve&cerca=cogne');
+    await harness.navigateByUrl('/');
+    await harness.fixture.whenStable();
+    expect(names()).toHaveLength(4);
+    expect(page().querySelector('input')?.value).toBe('');
+  });
+
+  it('opens the popover of a marker, and closes it when the filters leave it out', async () => {
+    await open('/');
+    view.pick(2);
+    await harness.fixture.whenStable();
+    expect(view.open).toBe(2);
+    expect(view.content.textContent).toContain('Apri la stazione');
+    await chooseQuota('2500');
+    expect(view.open).toBeNull();
+  });
+
+  describe('with the webcams', () => {
+    beforeEach(() =>
+      webcams.webcams.set([
+        webcam('cogne', { name: 'Cogne', latitude: 45.6, longitude: 7.35, elevation_m: 1544 }),
+        framed('rhemes', { name: 'Val di Rhêmes' }),
+        webcam('ollomont', { name: 'Ollomont', latitude: null, longitude: null }),
+      ]),
+    );
+    const popover = () => view.content;
+
+    it('has their pins when it opens, after the stations, which have the room first', async () => {
+      await open('/');
+      expect(webcams.load).toHaveBeenCalled();
+      expect(onMap()).toEqual([2, 1, 3, 'cogne', 'rhemes']);
+      expect(view.markers[3]).toMatchObject({ at: [7.35, 45.6], label: 'Webcam Cogne, LoveVda' });
+      expect(view.markers[3].sign).toBeTruthy();
+      expect(view.markers[0].sign).toBeUndefined();
+      expect(names()).toHaveLength(4);
+    });
+
+    it('hides them with the button, in the address too', async () => {
+      await open('/');
+      await press('Webcam');
+      expect(onMap()).toEqual([2, 1, 3]);
+      expect(address()).toBe('/?webcam=no');
+      await press('Webcam');
+      expect(onMap()).toContain('cogne');
+      expect(address()).toBe('/');
+    });
+
+    it('filters them as the stations, when their elevation is known', async () => {
+      await open('/?cerca=cogne');
+      expect(onMap()).toEqual([2, 'cogne']);
+      await harness.navigateByUrl('/?quota=1500');
+      await harness.fixture.whenStable();
+      expect(onMap()).toEqual([2, 'cogne']);
+    });
+
+    it('opens the popover with the photo and its source, and goes to that of a station', async () => {
+      await open('/');
+      view.pick('cogne');
+      await harness.fixture.whenStable();
+      expect(view.open).toBe('cogne');
+      expect(popover().querySelector('img')?.alt).toBe('Webcam Cogne');
+      expect(popover().textContent).toContain('LoveVda');
+      expect(popover().textContent).not.toContain('Apri la stazione');
+      view.pick(2);
+      await harness.fixture.whenStable();
+      expect(popover().querySelector('img')).toBeNull();
+      expect(popover().textContent).toContain('Apri la stazione');
+    });
+
+    it('opens the one of a link, and keeps it when another quantity is chosen', async () => {
+      await open('/?apri=cogne');
+      expect(view.open).toBe('cogne');
+      await press('Neve');
+      expect(address()).toBe('/?grandezza=neve');
+      expect(view.open).toBe('cogne');
+      view.pick(null);
+      await harness.fixture.whenStable();
+      expect(view.open).toBeNull();
+    });
+
+    it.each(['niente', 'ollomont'])('opens the map only for a link to %s', async (id) => {
+      await open(`/?apri=${id}`);
+      expect(view.open).toBeNull();
+      expect(onMap()).toHaveLength(5);
+    });
+  });
+
+  describe('with the zones', () => {
+    beforeEach(() => {
+      webcams.webcams.set([
+        webcam('cogne', { name: 'Cogne centro', latitude: 45.608, longitude: 7.355 }),
+        webcam('aosta', { name: 'Aosta', latitude: 45.7378, longitude: 7.3195 }),
+      ]);
+      Element.prototype.scrollIntoView = vi.fn();
+    });
+    const pictures = () =>
+      [...page().querySelectorAll('app-webcam-list li button > span:first-child')].map((e) =>
+        e.firstElementChild?.textContent?.trim(),
+      );
+    const zona = () => page().querySelector<HTMLSelectElement>('[data-zona]');
+    const pressZone = async (zone: string | null) => {
+      view.press(zone);
+      await harness.fixture.whenStable();
+    };
+
+    it('opens on the street map, and goes to the zones and back', async () => {
+      await open('/');
+      expect(view.zones).toBe(false);
+      expect(zona()).toBeNull();
+      await press('Zone');
+      expect(view.zones).toBe(true);
+      expect(zona()?.options).toHaveLength(18);
+      expect(address()).toBe('/?vista=zone');
+      await pressZone('cogne');
+      await press('Cartina');
+      expect(view).toMatchObject({ zones: false, zone: null });
+      expect(names()).toHaveLength(4);
+      expect(address()).toBe('/');
+    });
+
+    it('lists the stations and the webcams of the zone pressed, and keeps the other pins', async () => {
+      await open('/?vista=zone');
+      expect(pictures()).toEqual(['Cogne centro', 'Aosta']);
+      await pressZone('cogne');
+      expect(view.zone).toBe('cogne');
+      expect(names()).toEqual(['Cogne']);
+      expect(pictures()).toEqual(['Cogne centro']);
+      expect(page().textContent).not.toContain('non ha questa misura');
+      expect(onMap()).toEqual([2, 1, 3, 'cogne', 'aosta']);
+      expect(address()).toBe('/?vista=zone&zona=cogne');
+      await pressZone('cogne');
+      expect(names()).toHaveLength(4);
+      expect(address()).toBe('/?vista=zone');
+    });
+
+    it('opens as the address says, and the menu and its button change the zone', async () => {
+      await open('/?vista=zone&zona=cogne');
+      expect(zona()?.value).toBe('cogne');
+      expect(names()).toEqual(['Cogne']);
+      zona()!.value = 'fondovalle-aosta';
+      zona()!.dispatchEvent(new Event('change'));
+      await harness.fixture.whenStable();
+      expect(names()).toEqual([]);
+      expect(pictures()).toEqual(['Aosta']);
+      await press('Tutta la Valle');
+      expect(zona()?.value).toBe('');
+      expect(names()).toHaveLength(4);
+    });
+
+    it('lists in the zone only what is not hidden', async () => {
+      await open('/?vista=zone&zona=cogne');
+      await press('Stazioni');
+      expect(names()).toEqual([]);
+      expect(pictures()).toEqual(['Cogne centro']);
+      await press('Webcam');
+      expect(pictures()).toEqual([]);
+      expect(page().textContent).toContain('Le stazioni e le webcam sono nascoste');
+      await press('Stazioni');
+      expect(names()).toEqual(['Cogne']);
+      expect(pictures()).toEqual([]);
+    });
+
+    it('opens the pin of a webcam of the list, and keeps the zone', async () => {
+      await open('/?vista=zone&zona=cogne');
+      page().querySelector<HTMLButtonElement>('app-webcam-list button')!.click();
+      await harness.fixture.whenStable();
+      expect(view.open).toBe('cogne');
+      expect(view.content.querySelector('img')?.alt).toBe('Webcam Cogne centro');
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+      view.pick(1);
+      await harness.fixture.whenStable();
+      expect(view).toMatchObject({ open: 1, zone: 'cogne' });
+    });
+  });
+
+  it('hides the stations, and shows them again when a quantity is chosen', async () => {
+    await open('/');
+    view.pick(2);
+    await harness.fixture.whenStable();
+    expect(view.open).toBe(2);
+    await press('Stazioni');
+    expect(onMap()).toEqual([]);
+    expect(names()).toEqual([]);
+    expect(view.open).toBeNull();
+    expect(address()).toBe('/?stazioni=no');
+    // The one that was chosen already
+    await press('Temperatura');
+    expect(names()).toHaveLength(4);
+    expect(address()).toBe('/');
+  });
+
+  it('works without the webcams, and says so', async () => {
+    webcams.webcams.set(null);
+    webcams.failed.set(true);
+    await open('/');
+    expect(onMap()).toEqual([2, 1, 3]);
+    expect(page().textContent).toContain('Le webcam non sono disponibili.');
+    expect([...page().querySelectorAll('button')].map((b) => b.textContent?.trim())).not.toContain(
+      'Webcam',
+    );
+  });
+
+  it('says that nothing matches', async () => {
+    await open('/?cerca=zzz');
+    expect(page().textContent).toContain('Nessuna stazione da mostrare');
+  });
+
+  it('offers to try again when the service does not answer', async () => {
+    store.stations.set(null);
+    store.failed.set(true);
+    await open('/');
+    expect(page().querySelector('app-station-map')).toBeNull();
+    await press('Riprova');
+    expect(store.load).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['2026-12-24T22:00:00Z', 'non vengono lette da ieri 23:00'],
+    [null, 'non sono ancora state lette'],
+  ])('warns when the last reading is %s', async (last, text) => {
+    store.lastReadAt.set(last);
+    await open('/');
+    expect(page().textContent).toContain(text);
+  });
+
+  it('does not warn when the reading is recent or not known', async () => {
+    await open('/');
+    expect(page().textContent).not.toContain('non vengono lette');
+    store.lastReadAt.set(undefined);
+    await harness.fixture.whenStable();
+    expect(page().querySelector('app-stations-status')?.textContent?.trim()).toBe('');
+  });
+});

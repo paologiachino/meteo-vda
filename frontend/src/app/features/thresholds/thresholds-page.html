@@ -1,0 +1,217 @@
+<a routerLink="/dati" class="text-sm font-medium text-coral-deep underline">Dati</a>
+<h1 class="mt-2 text-2xl font-semibold">Soglie degli eventi</h1>
+<p class="mt-1 max-w-3xl text-sm text-muted">
+  Oltre quali valori qualcosa è un evento. Sono stime, da correggere guardando gli eventi trovati: a
+  ogni salvataggio si cercano di nuovo in tutto l'archivio.
+</p>
+
+<ng-template #box let-entry="entry" let-label="label" let-inTable="inTable">
+  <label [for]="entry.name" [class]="inTable ? 'sr-only' : 'mb-1 block text-sm'">{{ label }}</label>
+  <span class="flex items-center gap-1.5">
+    @if (isMonth(entry.name)) {
+      <select
+        class="rounded-lg border border-line bg-white px-2 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral disabled:opacity-50"
+        [id]="entry.name"
+        (change)="write(entry.name, $event)"
+      >
+        @for (month of months; track month.value) {
+          <option [value]="month.value" [selected]="entry.text === '' + month.value">
+            {{ month.label }}
+          </option>
+        }
+      </select>
+    } @else {
+      <input
+        type="text"
+        autocomplete="off"
+        class="w-20 rounded-lg border bg-white px-2 py-1.5 text-right text-sm tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral disabled:opacity-50"
+        [class]="
+          entry.problem ? 'border-coral-deep' : entry.changed ? 'border-navy' : 'border-line'
+        "
+        [id]="entry.name"
+        [attr.inputmode]="entry.keyboard"
+        [attr.aria-invalid]="entry.problem ? true : null"
+        [attr.aria-describedby]="entry.problem ? entry.name + '_problem' : null"
+        [value]="entry.text"
+        (input)="write(entry.name, $event)"
+      />
+      <span class="text-sm text-muted">{{ entry.unit }}</span>
+    }
+  </span>
+  @if (entry.problem) {
+    <span class="mt-1 block text-xs font-medium text-coral-deep" [id]="entry.name + '_problem'">{{
+      entry.problem
+    }}</span>
+  }
+</ng-template>
+
+@if (failed()) {
+  <div
+    role="alert"
+    class="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white p-4 text-sm"
+  >
+    <p>Il servizio meteo non risponde.</p>
+    <button
+      type="button"
+      class="cursor-pointer rounded-lg border border-line px-3 py-1.5 font-medium hover:bg-pearl"
+      (click)="load()"
+    >
+      Riprova
+    </button>
+  </div>
+} @else if (!saved()) {
+  <p role="status" class="mt-4 text-sm text-muted">Leggo le soglie…</p>
+}
+@if (saved()) {
+  <form class="mt-4" (submit)="$event.preventDefault(); save()">
+    <fieldset class="flex min-w-0 flex-col gap-4" [disabled]="saving()">
+      <legend class="sr-only">Soglie</legend>
+      @for (group of groups; track group.title) {
+        <section class="rounded-2xl border border-line bg-white p-4">
+          <h2 class="mb-3 font-semibold">{{ group.title }}</h2>
+          @if (group.title === 'Caldo') {
+            <p class="mb-2 text-sm text-muted" id="heat-of-the-day">
+              Massima del giorno, almeno, per mese e fascia di quota.
+            </p>
+            <div class="mb-3 sm:hidden">
+              <label for="month" class="mb-1 block text-sm">Mese</label>
+              <select
+                id="month"
+                class="rounded-lg border border-line bg-white px-2 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral"
+                (change)="chooseMonth($event)"
+              >
+                @for (option of months; track option.value) {
+                  <option [value]="option.value" [selected]="option.value === month()">
+                    {{ option.label }}
+                  </option>
+                }
+              </select>
+            </div>
+            <table
+              class="mb-4 w-full max-w-2xl text-sm max-sm:block"
+              aria-describedby="heat-of-the-day"
+            >
+              <thead class="text-xs text-muted max-sm:sr-only">
+                <tr>
+                  <th scope="col" class="py-1 pr-3 text-left font-medium">Mese</th>
+                  @for (band of bands; track band.name) {
+                    <th scope="col" class="px-2 py-1 text-left font-medium">{{ band.label }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody class="max-sm:block">
+                @for (row of months; track row.value) {
+                  <tr class="max-sm:block" [class.max-sm:hidden]="row.value !== month()">
+                    <th scope="row" class="py-1 pr-3 text-left font-normal max-sm:sr-only">
+                      {{ row.label }}
+                    </th>
+                    @for (band of bands; track band.name) {
+                      <td
+                        class="px-2 py-1 align-top max-sm:flex max-sm:items-start max-sm:justify-between max-sm:px-0"
+                      >
+                        <span class="py-1.5 sm:hidden" aria-hidden="true">{{ band.label }}</span>
+                        <div>
+                          <ng-container
+                            [ngTemplateOutlet]="box"
+                            [ngTemplateOutletContext]="{
+                              entry: entries().get(heatName(band.name, row.value)),
+                              label: row.label + ', ' + band.label,
+                              inTable: true,
+                            }"
+                          />
+                        </div>
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+          <div class="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+            @for (name of group.names; track name) {
+              <div>
+                <ng-container
+                  [ngTemplateOutlet]="box"
+                  [ngTemplateOutletContext]="{
+                    entry: entries().get(name),
+                    label: entries().get(name)?.label,
+                  }"
+                />
+              </div>
+            }
+          </div>
+        </section>
+      }
+    </fieldset>
+
+    <div class="mt-4 flex flex-wrap gap-3">
+      <!-- Not disabled, which would lose the focus -->
+      <button
+        type="submit"
+        class="cursor-pointer rounded-lg border border-navy bg-navy px-4 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral aria-disabled:cursor-default aria-disabled:opacity-50"
+        [attr.aria-disabled]="canSave() ? null : true"
+      >
+        {{ saving() ? 'Salvataggio…' : 'Salva' }}
+      </button>
+      <button
+        type="button"
+        class="cursor-pointer rounded-lg border border-line bg-white px-4 py-2 text-sm font-medium hover:bg-pearl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral aria-disabled:cursor-default aria-disabled:opacity-50"
+        [attr.aria-disabled]="saving() ? true : null"
+        (click)="saving() || fillInitial()"
+      >
+        Valori iniziali
+      </button>
+    </div>
+    <div role="status" class="mt-3 text-sm">
+      @if (outcome(); as lines) {
+        <p class="font-medium">Salvate. Gli eventi dell'ultimo anno, prima e dopo:</p>
+        <ul class="mt-1">
+          @for (line of lines; track line) {
+            <li>{{ line }}</li>
+          }
+        </ul>
+        <a routerLink="/eventi" class="mt-1 inline-block font-medium text-coral-deep underline"
+          >Vedi gli eventi</a
+        >
+      } @else if (saving()) {
+        <p class="text-muted">Salvo e cerco di nuovo gli eventi: può servire qualche secondo.</p>
+      } @else if (wrong().length > 0) {
+        <p>Da correggere: {{ wrong().join('; ') }}.</p>
+      } @else if (changed()) {
+        <p class="text-muted">Modifiche da salvare.</p>
+      }
+    </div>
+    @if (refusal(); as why) {
+      <div
+        role="alert"
+        class="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white p-4 text-sm"
+      >
+        <p>{{ why.text }}</p>
+        @if (why.reload) {
+          <button
+            type="button"
+            class="cursor-pointer rounded-lg border border-line px-3 py-1.5 font-medium hover:bg-pearl"
+            (click)="reload()"
+          >
+            Ricarica
+          </button>
+        }
+      </div>
+    }
+  </form>
+
+  <section class="mt-8">
+    <h2 class="mb-2 font-semibold">Modifiche</h2>
+    @if (changes().length > 0) {
+      <ul class="flex flex-col gap-1 text-sm">
+        @for (change of changes(); track $index) {
+          <li>
+            <span class="text-muted">{{ change.when }}</span> · {{ change.text }}
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="text-sm text-muted">Nessuna modifica: sono in uso i valori iniziali.</p>
+    }
+  </section>
+}
