@@ -21,13 +21,13 @@ export interface MapQuery {
   view: 'map' | 'zones';
   /** The address of the zone whose stations and webcams are listed; null for all of them. */
   zone: string | null;
-  /** If the map is as large as the window. */
+  /** If the map is as large as the window, as it is at first. */
   full: boolean;
 }
 
 const HIDDEN = 'no';
 const ZONES_VIEW = 'zone';
-const FULL = 'intero';
+const SMALL = 'ridotto';
 
 /** What the address asks for; what does not exist is the first choice. */
 export function readQuery(params: ParamMap): MapQuery {
@@ -43,7 +43,7 @@ export function readQuery(params: ParamMap): MapQuery {
     webcams: params.get('webcam') !== HIDDEN,
     view,
     zone: view === 'zones' && zone ? zone.address : null,
-    full: params.get('schermo') === FULL,
+    full: params.get('schermo') !== SMALL,
   };
 }
 
@@ -72,7 +72,7 @@ export function writeQuery({
     webcam: webcams ? null : HIDDEN,
     vista: view === 'zones' ? ZONES_VIEW : null,
     zona: view === 'zones' ? zone : null,
-    schermo: full ? FULL : null,
+    schermo: full ? null : SMALL,
   };
 }
 

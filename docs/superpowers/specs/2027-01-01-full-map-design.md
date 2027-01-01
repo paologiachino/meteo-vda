@@ -13,7 +13,8 @@ Look at the region on a large map without losing the values and the filters (my 
 ## What a person sees
 
 - **A button under the one of the styles**, the same as in Zonedose, makes the map as large as the
-  window, under the menu of the site. The same button, the X of the list and "Back" close it.
+  window, under the menu of the site. The same button and the X of the list go back to the normal
+  page; "Back" too, when it was opened from there.
 - **The filters in a box at the top**, all of them: quantity, stations and webcams, street map or
   zones, zone, search, elevation.
 - **The stations and the webcams in a box at the left**, the list of today with its counts.
@@ -24,7 +25,8 @@ Look at the region on a large map without losing the values and the filters (my 
   middle of the part that no box covers.
 - **On a phone** the list is a panel under the map, down at first as in Zonedose; the filters are at
   the top, closed in one row (my call).
-- It is in the address (`schermo=intero`): a link opens it.
+- The page opens with the large map, since the owner asked for it on the same day; at first it
+  opened with the normal one. The address of the normal page has `schermo=ridotto`.
 - The normal page changes only for the button.
 
 The source of the data, which is in the footer of the other pages, is at the end of the list: the large
