@@ -92,10 +92,14 @@ measured, so what passes the threshold is valid; an event that was missed cannot
   the snow page. A change of more than 10 cm from one hour to the next is judged by the 6 hours
   after it (changed on 2027-01-01: before, each was a jump, also when it was snow).
   If most of it goes away the values in between are left out of the calculation, and there was
-  no jump. If it stays it is snow up to 30 cm, and a jump over them (20 at first; the owner
-  wants it between 30 and 40, still to be decided on the archive). Until the 6 hours are
+  no jump. If it stays it is snow up to 50 cm, and a jump over them. Until the 6 hours are
   measured it is a jump. Behind missing hours the limits are never less than 5 cm for each.
   The archive and the charts keep what was measured.
+- Those 50 cm were chosen by the owner on the archive, on 2027-01-01 (20 at first). In three
+  years and 38 stations, 11 rises over 20 cm stayed. In three of them, of 22, 45 and 48 cm, most of the
+  stations within 20 km rose too; in seven, from 22 to 38 cm, one at most; the last is over 100 cm.
+  So the size does not tell the snow from the sensor, and 30 or 40 would leave out the two
+  largest snowfalls. A station alone makes no event; in the snow page such a rise is not marked.
 - The episode goes from the lowest median of the 24 hours before the first counting hour to
   the highest reached while they last; some hours of silence of the sensor do not end
   it, nor does less than 10 cm more soon after it make another. The amount is the difference;
