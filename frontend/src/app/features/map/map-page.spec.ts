@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -349,6 +350,67 @@ describe('MapPage', () => {
       view.pick(1);
       await harness.fixture.whenStable();
       expect(view).toMatchObject({ open: 1, zone: 'cogne' });
+    });
+  });
+
+  describe('as large as the window', () => {
+    const named = (name: string) =>
+      page().querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+    const settle = async () => {
+      // "Back" comes as an event of its own
+      await new Promise((resolve) => setTimeout(resolve));
+      await harness.fixture.whenStable();
+    };
+    const enlarge = async () => {
+      named('Mappa a schermo intero')!.click();
+      await settle();
+    };
+    const reduce = async () => {
+      named('Riduci la mappa')!.click();
+      await settle();
+    };
+    // Listens to "back", as in the app
+    beforeEach(() => TestBed.inject(Router).initialNavigation());
+
+    it('opens in the address, with what was being typed, and goes back to its page', async () => {
+      await open('/?grandezza=neve');
+      type('cog');
+      await enlarge();
+      expect(address()).toBe('/?grandezza=neve&cerca=cog&schermo=intero');
+      const back = vi.spyOn(TestBed.inject(Location), 'back');
+      await reduce();
+      expect(back).toHaveBeenCalledOnce();
+      expect(address()).toBe('/?grandezza=neve&cerca=cog');
+      expect(named('Mappa a schermo intero')).not.toBeNull();
+    });
+
+    it('keeps the filters chosen on it, also with "back"', async () => {
+      await open('/');
+      await enlarge();
+      await press('Neve');
+      expect(address()).toBe('/?grandezza=neve&schermo=intero');
+      TestBed.inject(Location).back();
+      await settle();
+      expect(onMap()).toEqual([2]);
+      expect(address()).toBe('/?grandezza=neve');
+      expect(named('Mappa a schermo intero')).not.toBeNull();
+    });
+
+    it('closes on its page when a link opened it', async () => {
+      await open('/?schermo=intero');
+      const back = vi.spyOn(TestBed.inject(Location), 'back');
+      await reduce();
+      expect(back).not.toHaveBeenCalled();
+      expect(address()).toBe('/');
+    });
+
+    it('leaves the filters when the menu asks for the plain page', async () => {
+      await open('/?grandezza=neve');
+      await enlarge();
+      await harness.navigateByUrl('/');
+      await harness.fixture.whenStable();
+      expect(names()).toHaveLength(4);
+      expect(address()).toBe('/');
     });
   });
 

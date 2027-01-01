@@ -2,14 +2,10 @@ import { Component, ElementRef, inject, input, signal, viewChild } from '@angula
 
 import { MAP_STYLES, MapStyleChoice, MapStyleId } from './map-styles';
 
-/** The button with the styles of the map, under those of its zoom; what it opens is beside them. */
+/** The button with the styles of the map, in the column under its zoom; what it opens is beside that. */
 @Component({
   selector: 'app-map-style-menu',
-  host: {
-    // MapLibre's own are 10 px from the edges, each 36 px high (styles.css)
-    class: 'pointer-events-none absolute top-2.5 right-2.5 z-3 block pt-20 *:pointer-events-auto',
-    '(keydown.escape)': 'escape($event)',
-  },
+  host: { class: 'block', '(keydown.escape)': 'escape($event)' },
   template: `
     <button
       #button

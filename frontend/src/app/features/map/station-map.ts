@@ -10,6 +10,7 @@ import {
   Injectable,
   input,
   model,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -25,6 +26,7 @@ import {
   overBase,
   styleSwitcher,
 } from '../../shared/map/map-styles';
+import { FullMapButton } from '../../shared/map/full-map-button';
 import { MapStyleMenu } from '../../shared/map/map-style-menu';
 import { loadMapLibre, mapGestures } from '../../shared/map/maplibre';
 import { zoneOutline, ZONES } from '../../shared/zones/zones';
@@ -43,6 +45,14 @@ export interface MapMarker {
   /** Under the value. */
   colour: string;
   old: boolean;
+}
+
+/** What covers the map at its edges, in pixels. */
+export interface Margins {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
 }
 
 /** What the map shows, and what it asks of the page. */
@@ -119,12 +129,37 @@ const zoneDrawings = (): Drawings => ({
 });
 /** Room around the popover: on the right the buttons of the map, below its credits. */
 const POPOVER_MARGIN = { top: 8, right: 56, bottom: 8, left: 8 };
+const NOTHING: Margins = { top: 0, right: 0, bottom: 0, left: 0 };
+/** Around the region when the map opens. */
+const REGION_MARGIN = 8;
+/** Less than this left free, and the region takes the whole map, under what is over it. */
+const ROOM = 160;
+
+/** Around the region, in the part of the map that nothing covers. */
+function regionPadding({ clientWidth, clientHeight }: HTMLElement, covered: Margins): Margins {
+  const { top, right, bottom, left } = covered;
+  const enough = clientWidth - left - right >= ROOM && clientHeight - top - bottom >= ROOM;
+  const over = enough ? covered : NOTHING;
+  return {
+    top: over.top + REGION_MARGIN,
+    right: over.right + REGION_MARGIN,
+    bottom: over.bottom + REGION_MARGIN,
+    left: over.left + REGION_MARGIN,
+  };
+}
 
 /** MapLibre behind a service, so that the tests need no WebGL. */
 @Injectable({ providedIn: 'root' })
 export class StationMapRenderer {
-  /** Draws the map in the element; null when the browser cannot show it. */
-  async render(element: HTMLElement, style: MapStyleId): Promise<StationMapHandle | null> {
+  /**
+   * Draws the map in the element; null when the browser cannot show it. `covered` says what is over
+   * it now.
+   */
+  async render(
+    element: HTMLElement,
+    style: MapStyleId,
+    covered: () => Margins,
+  ): Promise<StationMapHandle | null> {
     const [maplibre, first] = await Promise.all([loadMapLibre(), firstBase(style)]);
     const drawings = zoneDrawings();
     const gestures = mapGestures();
@@ -133,7 +168,7 @@ export class StationMapRenderer {
       map = new maplibre.Map({
         container: element,
         bounds: REGION,
-        fitBoundsOptions: { padding: 8 },
+        fitBoundsOptions: { padding: regionPadding(element, covered()) },
         ...gestures,
         locale: { ...gestures.locale, 'Map.Title': 'Mappa delle stazioni e delle webcam' },
         dragRotate: false,
@@ -263,18 +298,24 @@ export class StationMapRenderer {
       const box = popup.getElement().getBoundingClientRect();
       const frame = map.getContainer().getBoundingClientRect();
       const over = (before: number, after: number) => (before < 0 ? before : Math.max(0, after));
-      const { top, right, left } = POPOVER_MARGIN;
+      const boxes = covered();
+      const top = POPOVER_MARGIN.top + boxes.top;
+      const right = POPOVER_MARGIN.right + boxes.right;
+      const left = POPOVER_MARGIN.left + boxes.left;
       // As high as the credits are: some styles have a logo over them
       const credits = map
         .getContainer()
         .querySelector<HTMLElement>('.maplibregl-ctrl-bottom-right');
-      const bottom = POPOVER_MARGIN.bottom + (credits?.offsetHeight ?? 0);
+      const bottom = POPOVER_MARGIN.bottom + Math.max(boxes.bottom, credits?.offsetHeight ?? 0);
       const x = over(box.left - frame.left - left, box.right - frame.right + right);
       const y = over(box.top - frame.top - top, box.bottom - frame.bottom + bottom);
       if (x !== 0 || y !== 0) {
         map.panBy([x, y]);
       }
     };
+
+    // As large as the window, or back, or a panel under it: the popover stays in sight
+    map.on('resize', () => popover && showPopover(popover.popup));
 
     const drawPopover = (id: MarkerId | null, content: HTMLElement) => {
       const opened = drawn.find((marker) => marker.id === id);
@@ -350,12 +391,25 @@ function drawing(path: string): SVGElement {
 /** The map of the stations and the webcams; what its popover shows is this component's content. */
 @Component({
   selector: 'app-station-map',
-  imports: [MapStyleMenu],
+  imports: [FullMapButton, MapStyleMenu],
   host: { class: 'block', '(keydown.escape)': 'open.set(null)' },
-  template: `<div class="relative h-full w-full overflow-hidden rounded-2xl border border-line">
+  template: `<div
+    class="relative h-full w-full overflow-hidden"
+    [class]="full() ? '' : 'rounded-2xl border border-line'"
+  >
     <div #map class="h-full w-full"></div>
-    @if (drawn() && !zones()) {
-      <app-map-style-menu [failed]="styleFailed()" />
+    @if (drawn()) {
+      <!-- Under the buttons of the zoom, which are 10 px from the edges and 36 px high (styles.css).
+           What the styles open is over the boxes of the large map -->
+      <div
+        class="pointer-events-none absolute top-2.5 right-[calc(var(--map-right,0px)+0.625rem)] flex flex-col gap-2 pt-20 *:pointer-events-auto"
+        [class]="full() ? 'z-5' : 'z-3'"
+      >
+        @if (!zones()) {
+          <app-map-style-menu [failed]="styleFailed()" />
+        }
+        <app-full-map-button [full]="full()" (pressed)="enlarge.emit()" />
+      </div>
     }
     <!-- The renderer moves the inner one into the popover -->
     <div class="hidden">
@@ -396,6 +450,12 @@ export class StationMap {
   readonly zones = input(false);
   /** The address of the zone chosen. */
   readonly zone = model<string | null>(null);
+  /** As large as the window: the page makes the room. */
+  readonly full = input(false);
+  /** What is over the map at its edges now. */
+  readonly covered = input<() => Margins>(() => NOTHING);
+  /** The button of the large map was pressed: to open it, or to go back. */
+  readonly enlarge = output();
   protected readonly openLabel = computed(
     () => this.markers().find((marker) => marker.id === this.open())?.label,
   );
@@ -420,7 +480,9 @@ export class StationMap {
     afterNextRender(async () => {
       let handle: StationMapHandle | null;
       try {
-        handle = await this.renderer.render(this.element().nativeElement, this.style());
+        handle = await this.renderer.render(this.element().nativeElement, this.style(), () =>
+          this.covered()(),
+        );
       } catch (error) {
         // Offline, or a deploy removed the map's chunk
         console.error('The map could not be loaded', error);

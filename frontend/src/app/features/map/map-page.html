@@ -45,6 +45,8 @@
           [open]="open()"
           [zones]="query().view === 'zones'"
           [zone]="query().zone"
+          [full]="query().full"
+          (enlarge)="enlarge()"
           (openChange)="pick($event)"
           (zoneChange)="choose({ zone: $event })"
         >

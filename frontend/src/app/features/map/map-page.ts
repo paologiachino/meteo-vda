@@ -1,5 +1,15 @@
-import { Component, computed, DestroyRef, inject, linkedSignal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Location } from '@angular/common';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  Injector,
+  linkedSignal,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { StationsStore } from '../../core/stations.store';
@@ -45,8 +55,12 @@ export class MapPage {
   protected readonly webcams = inject(WebcamsStore);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly location = inject(Location);
+  private readonly injector = inject(Injector);
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
   private writing?: ReturnType<typeof setTimeout>;
+  /** The large map was opened from this page, which is then the one before in the history. */
+  private opened = false;
 
   protected readonly quantities = QUANTITIES;
   protected readonly views = [
@@ -56,7 +70,7 @@ export class MapPage {
   protected readonly zones = [...ZONES].sort((a, b) => a.name.localeCompare(b.name, 'it'));
 
   /** From the address, which follows it: a link, the menu or "back" change it too. */
-  protected readonly query = linkedSignal<MapQuery>(() => readQuery(this.params()));
+  protected readonly query = signal<MapQuery>(readQuery(this.params()));
 
   /** What can be hidden; the webcams when they are known. */
   protected readonly layers = computed(() => [
@@ -178,6 +192,9 @@ export class MapPage {
   constructor() {
     this.store.load();
     this.webcams.load();
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed())
+      .subscribe((params) => this.follow(readQuery(params)));
     inject(DestroyRef).onDestroy(() => clearTimeout(this.writing));
   }
 
@@ -205,12 +222,39 @@ export class MapPage {
     }
   }
 
-  private write(): void {
+  /** Makes the map as large as the window, or goes back to the page. */
+  protected enlarge(): void {
+    clearTimeout(this.writing);
+    const query = this.query();
+    if (query.full && this.opened) {
+      this.location.back();
+      return;
+    }
+    // From a link or a reload there may be no page before: then it takes its place
+    this.opened = !query.full;
+    this.write({ ...query, full: !query.full }, !query.full);
+  }
+
+  private follow(asked: MapQuery): void {
+    const back =
+      this.opened && !asked.full && this.router.currentNavigation()?.trigger === 'popstate';
+    this.opened &&= asked.full;
+    if (!back) {
+      this.query.set(asked);
+      return;
+    }
+    // That page has the filters of when the map was opened: those chosen since then stay
+    this.query.update((query) => ({ ...query, full: false }));
+    afterNextRender(() => this.write(), { injector: this.injector });
+  }
+
+  /** In the place of the address before: "back" leaves the page, not the last choice. */
+  private write(query = this.query(), added = false): void {
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: writeQuery(this.query()),
-      // "Back" leaves the page, not the last choice; and the page stays where it is
-      replaceUrl: true,
+      queryParams: writeQuery(query),
+      replaceUrl: !added,
+      // The page stays where it is
       scroll: 'manual',
     });
   }
