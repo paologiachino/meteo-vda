@@ -26,7 +26,7 @@ public static class StationsEndpoints
                 with its instant: up to 6 hours old it can be called current. "precipitation_24_hours": the total of the "hours"
                 measured, at least half of them. "snow_change": between medians of 6 hours, the later ending with the last value.
                 "snow_largest_step_72_hours": the largest difference between two consecutive hours, as measured.
-                "snow_suspicious_jump_72_hours": the largest sudden change that is more likely the sensor than the snow: over 20 cm, or
+                "snow_suspicious_jump_72_hours": the largest sudden change that is more likely the sensor than the snow: over 50 cm, or
                 over 10 and not yet confirmed by the 6 hours after; null without any. Values that come back within 6 hours are neither
                 a jump nor in "snow_change". Otherwise null is "no data", never zero.
                 """)

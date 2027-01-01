@@ -27,12 +27,12 @@ public sealed class SnowRuleTests
     {
         Assert.Empty(Spells([.. Same(40, 30), 323, .. Same(40, 30)]));
         Assert.Empty(Spells([.. Same(40, 30), .. Same(323, 10), .. Same(40, 30)]));
-        Assert.Empty(Spells([.. Same(50, 30), .. Same(72, 60)]));
+        Assert.Empty(Spells([.. Same(50, 30), .. Same(102, 60)]));
     }
 
     [Theory]
     [InlineData(62, 12)]
-    [InlineData(70, 20)]
+    [InlineData(100, 50)]
     public void Much_snow_in_an_hour_is_snow_when_the_hours_after_confirm_it(double after, double rise) =>
         Assert.Equal(rise, Assert.Single(Spells([.. Same(50, 30), .. Same(after, 30)])).Amounts[0].Value);
 
@@ -95,10 +95,10 @@ public sealed class SnowRuleTests
     }
 
     [Theory]
-    [InlineData(1, 45)]
+    [InlineData(1, 75)]
     [InlineData(1, 323)]
-    [InlineData(4, 50)]
-    [InlineData(1, 41)]
+    [InlineData(4, 71)]
+    [InlineData(1, 71)]
     public void A_jump_behind_missing_hours_is_a_jump(int missing, double after)
     {
         Assert.Empty(Spells([.. Same(20, 30), .. Same(null, missing), .. Same(after, 60)]));

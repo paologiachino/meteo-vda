@@ -9,9 +9,9 @@ public sealed class SnowSensorTests
     [Theory]
     [InlineData(60)]
     [InlineData(61)]
-    [InlineData(70)]
-    [InlineData(30)]
-    public void Up_to_20_cm_confirmed_by_the_hours_after_are_snow(double after)
+    [InlineData(100)]
+    [InlineData(0)]
+    public void Up_to_50_cm_confirmed_by_the_hours_after_are_snow(double after)
     {
         var (values, jumps) = Read([.. Same(50, 10), .. Same(after, 7)]);
 
@@ -20,9 +20,8 @@ public sealed class SnowSensorTests
     }
 
     [Theory]
-    [InlineData(70.1, 20.1)]
+    [InlineData(100.1, 50.1)]
     [InlineData(333, 283)]
-    [InlineData(0, 50)]
     public void More_is_a_jump_also_when_it_stays(double after, double size) =>
         Assert.Equal([(10, size)], Read([.. Same(50, 10), .. Same(after, 30)]).Jumps);
 
@@ -71,10 +70,10 @@ public sealed class SnowSensorTests
     }
 
     [Theory]
-    [InlineData(3, 70, true)] // up to 20 cm, as from one hour to the next
-    [InlineData(3, 71, false)]
-    [InlineData(7, 90, true)] // 5 cm for each of the eight hours
-    [InlineData(7, 91, false)]
+    [InlineData(3, 100, true)] // up to 50 cm, as from one hour to the next
+    [InlineData(3, 101, false)]
+    [InlineData(11, 110, true)] // 5 cm for each of the twelve hours
+    [InlineData(11, 111, false)]
     public void Behind_missing_hours_it_can_have_snowed_more(int missing, double after, bool snow) =>
         Assert.Equal(snow ? 0 : 1, Read([.. Same(50, 10), .. Same(null, missing), .. Same(after, 10)]).Jumps.Count);
 
