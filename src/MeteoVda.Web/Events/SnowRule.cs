@@ -9,26 +9,23 @@ public static class SnowRule
 
     /// <summary>
     /// The hours count when the median of the depth is higher than a day before by the threshold, and the
-    /// sensor did not jump meanwhile. The snowfall goes from the last hour of the lowest median in the day
+    /// sensor did not jump meanwhile (SnowSensor). The snowfall goes from the last hour of the lowest median in the day
     /// before them to the first of the highest.
     /// </summary>
-    public static IReadOnlyList<Spell> Spells(HourGrid depth, EventThresholds thresholds)
+    public static IReadOnlyList<Spell> Spells(HourGrid measured, EventThresholds thresholds)
     {
+        var reading = SnowSensor.Read(measured.Measured());
+        var depth = HourGrid.Of(reading.Hours);
+        var jumps = reading.Jumps.Select(j => j.At).ToHashSet();
         var least = thresholds["snow_24_hours"];
         var medians = Enumerable.Range(0, depth.Count).Select(i => Median(depth, i)).ToArray();
         var spells = new List<Spell>();
         var (first, last, jump, begun, end) = (-1, -1, int.MinValue / 2, 0, 0);
-        var measured = -1;
         for (var i = 0; i < depth.Count; i++)
         {
-            if (depth[i] is { } now)
+            if (jumps.Contains(depth.HourAt(i)))
             {
-                // From the last hour measured: a jump can hide behind a missing one
-                if (measured >= 0 && Math.Abs(now - depth[measured]!.Value) > Math.Max(EventRules.SuspiciousStepCm, EventRules.FastestSnowCmPerHour * (i - measured)))
-                {
-                    jump = i;
-                }
-                measured = i;
+                jump = i;
             }
             // The step into the first hour of the median of a day before is of no interest
             var counts = i >= EventRules.SnowHours && medians[i] - medians[i - EventRules.SnowHours] >= least

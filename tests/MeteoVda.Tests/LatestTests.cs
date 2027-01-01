@@ -22,7 +22,7 @@ public sealed class LatestTests
 
         Assert.Equal("CC BY 4.0", answer.GetProperty("source").GetProperty("licence").GetString());
         Assert.Equal("""
-            [{"id":1,"values":[{"name":"temperature","unit":"°C","value":-3.1,"at":"2026-12-24T14:00:00+00:00"}],"precipitation_24_hours":null,"snow_change_24_hours":null,"snow_change_72_hours":null,"snow_largest_step_72_hours":null},{"id":2,"values":[],"precipitation_24_hours":null,"snow_change_24_hours":null,"snow_change_72_hours":null,"snow_largest_step_72_hours":null}]
+            [{"id":1,"values":[{"name":"temperature","unit":"°C","value":-3.1,"at":"2026-12-24T14:00:00+00:00"}],"precipitation_24_hours":null,"snow_change_24_hours":null,"snow_change_72_hours":null,"snow_largest_step_72_hours":null,"snow_suspicious_jump_72_hours":null},{"id":2,"values":[],"precipitation_24_hours":null,"snow_change_24_hours":null,"snow_change_72_hours":null,"snow_largest_step_72_hours":null,"snow_suspicious_jump_72_hours":null}]
             """.Trim(), answer.GetProperty("stations").GetRawText().Replace("\\u00B0", "°", StringComparison.Ordinal));
     }
 
@@ -119,6 +119,39 @@ public sealed class LatestTests
         Assert.Equal(283, steps[0].GetDouble());
         Assert.Equal(JsonValueKind.Null, steps[1].ValueKind);
         Assert.Equal(0.1, steps[2].GetDouble());
+    }
+
+    [Fact]
+    public async Task A_suspicious_jump_is_what_the_hours_after_do_not_explain()
+    {
+        await using var api = await StartAsync(4);
+        await SaveAsync(api, 1, Parameter.SnowDepth, 0, [.. Enumerable.Repeat<double?>(50, 6), .. Enumerable.Repeat<double?>(65, 9)]); // confirmed
+        await SaveAsync(api, 2, Parameter.SnowDepth, 12, 50, 50, 65); // not yet
+        await SaveAsync(api, 3, Parameter.SnowDepth, 0, [.. Enumerable.Repeat<double?>(50, 6), .. Enumerable.Repeat<double?>(333, 9)]);
+        await SaveAsync(api, 4, Parameter.SnowDepth, 14 - 74, 10, 90); // before the 72 hours
+        await SaveAsync(api, 4, Parameter.SnowDepth, 13, 90, 90);
+
+        var jumps = (await api.JsonAsync("/api/v1/stations/latest")).GetProperty("stations").EnumerateArray()
+            .Select(s => s.GetProperty("snow_suspicious_jump_72_hours")).ToList();
+
+        Assert.Equal(JsonValueKind.Null, jumps[0].ValueKind);
+        Assert.Equal(15, jumps[1].GetDouble());
+        Assert.Equal(283, jumps[2].GetDouble());
+        Assert.Equal(JsonValueKind.Null, jumps[3].ValueKind);
+    }
+
+    [Fact]
+    public async Task Snow_values_that_come_back_in_a_few_hours_change_nothing()
+    {
+        await using var api = await StartAsync(1);
+        await SaveAsync(api, 1, Parameter.SnowDepth, 9 - 24, 50, 50, 50, 50, 50, 50);
+        await SaveAsync(api, 1, Parameter.SnowDepth, 9, 50, 333, 333, 333, 50, 50);
+
+        var station = await StationAsync(api);
+
+        Assert.Equal(0, station.GetProperty("snow_change_24_hours").GetDouble());
+        Assert.Equal(JsonValueKind.Null, station.GetProperty("snow_suspicious_jump_72_hours").ValueKind);
+        Assert.Equal(283, station.GetProperty("snow_largest_step_72_hours").GetDouble()); // as measured
     }
 
     /// <summary>An hour of the day of the tests; below 0 or above 23, of the days around it.</summary>

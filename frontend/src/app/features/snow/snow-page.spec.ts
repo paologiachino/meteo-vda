@@ -22,7 +22,7 @@ describe('SnowPage', () => {
         snow(2, 'Alta', 125, {
           elevation: 2842,
           snowChange24: -27.4,
-          snowLargestStep: 283,
+          snowJump: 283,
         }),
         station(3, { name: 'Muta', parameters, elevation: 2100 }),
         station(4, { name: 'Senza neve', elevation: 341 }),
@@ -65,7 +65,7 @@ describe('SnowPage', () => {
   it('compares the stations, the deepest first', async () => {
     await open('/neve');
     expect(rows()).toEqual([
-      ['Alta', "Salti sospetti: 283 cm in un'ora", '125 cmoggi 8:00', '-27', 'n.d.'],
+      ['Alta', 'Salto sospetto: 283 cm', '125 cmoggi 8:00', '-27', 'n.d.'],
       ['Bassa', '0 cmoggi 8:00', '0', '+3'],
     ]);
     expect(page().textContent).toContain('1 stazione che misura la neve non ha un valore recente.');

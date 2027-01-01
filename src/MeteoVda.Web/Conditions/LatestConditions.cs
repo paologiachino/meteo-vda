@@ -11,7 +11,8 @@ public sealed record LatestConditions(
     [property: JsonPropertyName("precipitation_24_hours")] LatestTotal? Precipitation24Hours,
     [property: JsonPropertyName("snow_change_24_hours")] double? SnowChange24Hours,
     [property: JsonPropertyName("snow_change_72_hours")] double? SnowChange72Hours,
-    [property: JsonPropertyName("snow_largest_step_72_hours")] double? SnowLargestStep72Hours)
+    [property: JsonPropertyName("snow_largest_step_72_hours")] double? SnowLargestStep72Hours,
+    [property: JsonPropertyName("snow_suspicious_jump_72_hours")] double? SnowSuspiciousJump72Hours)
 {
     public static LatestConditions Of(StationHours station, DateTimeOffset now)
     {
@@ -21,7 +22,7 @@ public sealed record LatestConditions(
             station.Id,
             [.. Enum.GetValues<Parameter>().Select(Latest).OfType<LatestValue>()],
             rain is null ? null : new((double)rain.Sum(h => h.Exact()), Parameter.Precipitation.Unit(), rain.Count),
-            snow.SnowChange(now, 24)?.Value, snow.SnowChange(now, 72)?.Value, snow.LargestStep(now, 72));
+            snow.SnowChange(now, 24)?.Value, snow.SnowChange(now, 72)?.Value, snow.LargestStep(now, 72), snow.LargestJump(now, 72));
 
         IReadOnlyList<HourValue> Hours(Parameter parameter) => station.Hours.GetValueOrDefault(parameter, []);
 

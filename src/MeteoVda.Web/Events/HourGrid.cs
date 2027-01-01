@@ -36,6 +36,10 @@ public sealed class HourGrid
         return new(first, values);
     }
 
+    /// <summary>Only the hours measured, in order of time.</summary>
+    public IReadOnlyList<HourValue> Measured() =>
+        [.. _values.Select((value, index) => new HourValue(HourAt(index), value)).Where(h => !float.IsNaN(h.Value))];
+
     public DateTimeOffset HourAt(int index) => First.AddHours(index);
 
     /// <summary>The number as published (MeasuredHours.Exact), or null: not measured.</summary>

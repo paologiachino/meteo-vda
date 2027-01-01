@@ -60,7 +60,7 @@ export class SnowPage {
       when: formatWhen(at, this.store.now()),
       change24: formatChange(change24),
       change72: formatChange(change72),
-      jump: jump === null ? null : `Salti sospetti: ${formatNumber(jump, 0)} cm in un'ora`,
+      jump: jump === null ? null : `Salto sospetto: ${formatNumber(jump, 0)} cm`,
     })),
   );
   protected readonly without = computed(() => {
