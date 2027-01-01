@@ -350,7 +350,7 @@ describe('MapPage', () => {
     });
 
     it('opens the pin of a webcam of the list, and keeps the zone', async () => {
-      await open('/?vista=zone&zona=cogne');
+      await open('/?vista=zone&zona=cogne&schermo=ridotto');
       page().querySelector<HTMLButtonElement>('app-webcam-list button')!.click();
       await harness.fixture.whenStable();
       expect(view.open).toBe('cogne');
@@ -400,7 +400,7 @@ describe('MapPage', () => {
 
     it('has the filters in a box and the stations with the webcams in the other', async () => {
       webcams.webcams.set([webcam('cogne', { name: 'Cogne', latitude: 45.6, longitude: 7.35 })]);
-      await open('/?vista=zone');
+      await open('/?vista=zone&schermo=ridotto');
       expect(page().querySelector('app-map-box')).toBeNull();
       const map = page().querySelector('app-station-map');
       await enlarge();
@@ -426,7 +426,7 @@ describe('MapPage', () => {
     });
 
     it('leaves free the part of the map at the right of the list and under the filters', async () => {
-      await open('/?schermo=intero');
+      await open('/');
       const at = (element: Element, x: number, y: number, width: number, height: number) =>
         vi
           .spyOn(element, 'getBoundingClientRect')
@@ -438,21 +438,21 @@ describe('MapPage', () => {
     });
 
     it('closes with the X of the list, and gives the focus to the button of the map', async () => {
-      await open('/');
+      await open('/?schermo=ridotto');
       document.body.append(harness.fixture.nativeElement);
       await enlarge();
       const close = named('Chiudi la mappa a schermo intero')!;
       close.focus();
       close.click();
       await settle();
-      expect(address()).toBe('/');
+      expect(address()).toBe('/?schermo=ridotto');
       expect(document.activeElement).toBe(named('Mappa a schermo intero'));
     });
 
     it('has both closed on a phone, and closes them for what is chosen', async () => {
       onPage(false);
       webcams.webcams.set([webcam('cogne', { name: 'Cogne', latitude: 45.6, longitude: 7.35 })]);
-      await open('/?schermo=intero');
+      await open('/');
       const list = 'Stazioni: 4 · Webcam: 1';
       expect([isOpen('Filtri'), isOpen(list)]).toEqual([false, false]);
       box('Filtri').querySelector('button')!.click();
@@ -472,7 +472,7 @@ describe('MapPage', () => {
     it('is the normal page when the service does not answer', async () => {
       store.stations.set(null);
       store.failed.set(true);
-      await open('/?schermo=intero');
+      await open('/');
       expect(page().querySelector('app-map-box')).toBeNull();
       expect(page().querySelector('h1')?.textContent).toContain('Stazioni meteo');
       await press('Riprova');
@@ -481,28 +481,28 @@ describe('MapPage', () => {
 
     it('says that the values are old there too', async () => {
       store.lastReadAt.set('2026-12-24T22:00:00Z');
-      await open('/?schermo=intero');
+      await open('/');
       expect(page().textContent).toContain('non vengono lette da ieri 23:00');
     });
 
     it('opens in the address, with what was being typed, and goes back to its page', async () => {
-      await open('/?grandezza=neve');
+      await open('/?grandezza=neve&schermo=ridotto');
       type('cog');
       await enlarge();
-      expect(address()).toBe('/?grandezza=neve&cerca=cog&schermo=intero');
+      expect(address()).toBe('/?grandezza=neve&cerca=cog');
       const back = vi.spyOn(TestBed.inject(Location), 'back');
       await reduce();
       expect(back).toHaveBeenCalledOnce();
       await written();
-      expect(address()).toBe('/?grandezza=neve&cerca=cog');
+      expect(address()).toBe('/?grandezza=neve&cerca=cog&schermo=ridotto');
       expect(named('Mappa a schermo intero')).not.toBeNull();
     });
 
     it('keeps the filters chosen on it, also with "back"', async () => {
-      await open('/');
+      await open('/?schermo=ridotto');
       await enlarge();
       await press('Neve');
-      expect(address()).toBe('/?grandezza=neve&schermo=intero');
+      expect(address()).toBe('/?grandezza=neve');
       const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
       TestBed.inject(Location).back();
       await settle();
@@ -510,20 +510,21 @@ describe('MapPage', () => {
       // Not at once: the router would not bring the page back to where it was scrolled
       expect(navigate).not.toHaveBeenCalled();
       await written();
-      expect(address()).toBe('/?grandezza=neve');
+      expect(address()).toBe('/?grandezza=neve&schermo=ridotto');
       expect(named('Mappa a schermo intero')).not.toBeNull();
     });
 
-    it('closes on its page when a link opened it', async () => {
-      await open('/?schermo=intero');
+    it('opens so, and closes on its page', async () => {
+      await open('/');
       const back = vi.spyOn(TestBed.inject(Location), 'back');
       await reduce();
       expect(back).not.toHaveBeenCalled();
-      expect(address()).toBe('/');
+      expect(address()).toBe('/?schermo=ridotto');
+      expect(page().querySelector('app-map-box')).toBeNull();
     });
 
     it('leaves the filters when the menu asks for the plain page', async () => {
-      await open('/?grandezza=neve');
+      await open('/?grandezza=neve&schermo=ridotto');
       await enlarge();
       await harness.navigateByUrl('/');
       await harness.fixture.whenStable();

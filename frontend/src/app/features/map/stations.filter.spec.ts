@@ -12,7 +12,7 @@ const PLAIN = {
   webcams: true,
   view: 'map',
   zone: null,
-  full: false,
+  full: true,
 } as const;
 
 describe('the query in the address', () => {
@@ -25,7 +25,7 @@ describe('the query in the address', () => {
       webcams: false,
       view: 'zones',
       zone: 'cogne',
-      full: true,
+      full: false,
     } as const;
     const written = writeQuery(query);
     expect(written).toEqual({
@@ -36,7 +36,7 @@ describe('the query in the address', () => {
       webcam: 'no',
       vista: 'zone',
       zona: 'cogne',
-      schermo: 'intero',
+      schermo: 'ridotto',
     });
     expect(readQuery(convertToParamMap(written))).toEqual(query);
   });
