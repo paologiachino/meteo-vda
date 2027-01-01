@@ -6,9 +6,9 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
 interface Option {
-  xAxis: { min: number; max: number };
+  xAxis: { min: number; max: number; axisPointer: { snap: boolean } };
   tooltip: { formatter: (params: { axisValue: number }[]) => string };
-  series: { type: string; data: unknown[]; areaStyle?: object }[];
+  series: { type: string; data: unknown[]; areaStyle?: object; tooltip?: object }[];
 }
 
 function data(series: StationData['series'], step: 'hour' | 'day' = 'hour'): StationData {
@@ -27,8 +27,12 @@ const hours = (...values: (number | null)[]): Points => ({
 });
 const draw = (parameter: Charted, answer: StationData) => {
   const chart = seriesChart(parameter, answer);
-  return { ...chart, option: chart.option as unknown as Option };
+  const option = chart.option as unknown as Option;
+  // The first is the one that the mouse follows
+  const [pointer, ...series] = option.series;
+  return { ...chart, pointer, option: { ...option, series } };
 };
+const DAY_BELOW_ZERO = { x: FROM, hours: 24, min: -5, max: 3, mean: -1 };
 const tooltip = (option: Option, x: number) =>
   option.tooltip.formatter([{ axisValue: x }]).replaceAll('\u00a0', ' ');
 
@@ -117,7 +121,39 @@ describe('seriesChart', () => {
     expect(tooltip(option, FROM)).toContain('36 km/h da est');
     expect(tooltip(option, FROM + HOUR)).toContain('<b>18 km/h</b>');
     expect(tooltip(option, FROM + 2 * HOUR)).toContain('<b>0 km/h</b>');
-    expect(tooltip(option, FROM + 9 * HOUR)).toBe('');
+  });
+
+  it('has the line under the mouse, and says where nothing was measured', () => {
+    const { option } = draw('temperature', data({ temperature: hours(1, null, null, -2) }));
+    // Not at the nearest measure, which can be far
+    expect(option.xAxis.axisPointer.snap).toBe(false);
+    expect(tooltip(option, FROM)).toContain('<b>1,0 °C</b>');
+    expect(tooltip(option, FROM + HOUR)).toMatch(/<br>Nessuna misura$/);
+
+    const days = data({ temperature: { step: 'day', points: [DAY_BELOW_ZERO] } }, 'day');
+    expect(tooltip(draw('temperature', days).option, FROM + DAY)).toBe(
+      '21 dicembre 2026<br>Nessuna misura',
+    );
+  });
+
+  it('gives all the charts the same points to follow the mouse, whatever was measured', () => {
+    const all = data({ temperature: hours(1, null, 2), precipitation: hours(null, 1) });
+    const [one, other] = [draw('temperature', all), draw('precipitation', all)];
+    // ECharts tells the other charts the number of the series and of the point, not the hour
+    expect(one.pointer).toEqual(other.pointer);
+    expect(one.pointer.data).toHaveLength(7 * 24 + 1);
+    expect(one.pointer.data.slice(0, 2)).toEqual([
+      [FROM, 0],
+      [FROM + HOUR, 0],
+    ]);
+    for (const { tooltip } of [...one.option.series, ...other.option.series]) {
+      expect(tooltip).toEqual({ show: false });
+    }
+
+    const days = data({ temperature: { step: 'day', points: [DAY_BELOW_ZERO] } }, 'day');
+    // The first day of the place begins before the midnight of UTC
+    days.from = new Date(FROM - HOUR);
+    expect(draw('temperature', days).pointer.data[0]).toEqual([FROM, 0]);
   });
 
   it('has the lowest and the highest of each day, below zero too', () => {

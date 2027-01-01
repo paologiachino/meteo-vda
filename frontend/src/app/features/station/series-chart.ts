@@ -145,6 +145,8 @@ function option(parameter: Charted, drawn: readonly Drawn[], data: StationData):
       max: to.getTime(),
       minInterval: { '24h': 3 * HOUR, '7d': DAY, '30d': DAY, '1y': 28 * DAY }[period],
       axisLine: { lineStyle: { color: GRID } },
+      // The line is under the mouse: where hours are missing the nearest measure is far
+      axisPointer: { snap: false },
       axisTick: { show: false },
       splitLine: { show: false },
       axisLabel: {
@@ -153,30 +155,64 @@ function option(parameter: Charted, drawn: readonly Drawn[], data: StationData):
         formatter: (x: number) => axisLabel(x, period),
       },
     },
-    yAxis: {
-      type: 'value',
-      // From 0 where 0 means "nothing"; a temperature has no such floor
-      scale: parameter === 'temperature',
-      ...(parameter === 'humidity' ? { min: 0, max: 100, interval: 50 } : {}),
-      splitNumber: 3,
-      axisLabel: {
-        color: MUTED,
-        formatter: (value: number) => value.toLocaleString('it-IT'),
+    yAxis: [
+      {
+        type: 'value',
+        // From 0 where 0 means "nothing"; a temperature has no such floor
+        scale: parameter === 'temperature',
+        ...(parameter === 'humidity' ? { min: 0, max: 100, interval: 50 } : {}),
+        splitNumber: 3,
+        axisLabel: {
+          color: MUTED,
+          formatter: (value: number) => value.toLocaleString('it-IT'),
+        },
+        splitLine: { lineStyle: { color: GRID } },
       },
-      splitLine: { lineStyle: { color: GRID } },
-    },
+      { type: 'value', show: false, min: 0, max: 1 },
+    ],
     tooltip: {
       trigger: 'axis',
       confine: true,
       axisPointer: { type: 'line', lineStyle: { color: MUTED } },
       textStyle: { color: '#151b2c', fontSize: 12 },
       formatter: (params: { axisValue: number }[]) => {
-        const x = params[0]?.axisValue;
+        const x: number | undefined = params[0]?.axisValue;
+        if (x === undefined) {
+          return '';
+        }
         const text = texts.get(x);
-        return text === undefined ? '' : `${tooltipTime(x, step)}<br><b>${text}</b>`;
+        return `${tooltipTime(x, step)}<br>${text === undefined ? 'Nessuna misura' : `<b>${text}</b>`}`;
       },
     },
-    series: parameter === 'precipitation' ? [bars(drawn, data)] : lines(parameter, drawn, step),
+    series: [
+      pointer(data),
+      ...(parameter === 'precipitation' ? [bars(drawn, data)] : lines(parameter, drawn, step)).map(
+        (series) => ({ ...series, tooltip: { show: false } }),
+      ),
+    ],
+  };
+}
+
+/**
+ * What the mouse follows, never seen: a point for each hour or day of the period, measured or not. ECharts
+ * tells the other charts of the group the number of the series and of the point, so it is the first and
+ * the same in all of them.
+ */
+function pointer({ step, from, to }: StationData) {
+  const length = step === 'hour' ? HOUR : DAY;
+  const first = Math.ceil(from.getTime() / length);
+  const last = Math.floor(to.getTime() / length);
+  return {
+    type: 'line',
+    // Its own, not to change that of the measures
+    yAxisIndex: 1,
+    symbol: 'none',
+    silent: true,
+    lineStyle: { opacity: 0 },
+    data: Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => [
+      (first + i) * length,
+      0,
+    ]),
   };
 }
 
