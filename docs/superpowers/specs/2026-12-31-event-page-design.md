@@ -34,7 +34,8 @@ room for it.
   whose drawing has the station's position.
 - Two kinds without a colour: out of the event; no station that measured then, hatched.
 - The shapes are made once from the ISTAT boundaries and an elevation model, simplified, and kept
-  in the repository with the script, `scripts/draw-event-zones.py`. The page tells the source. Nothing is asked to other sites.
+  in the repository with the script, `scripts/draw-event-zones.py`, which writes them
+  for the website and for the service, where the rule of the foehn counts them. The page tells the source. Nothing is asked to other sites.
 
 ## The address
 

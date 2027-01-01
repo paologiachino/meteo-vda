@@ -33,7 +33,8 @@ public sealed class EventThresholds
         new("foehn_humidity_below", "%", 45, 20, 60, false),
         new("foehn_temperature_rise", "°C", 3, 1, 10, false),
         new("foehn_wind_speed", "m/s", 5, 2, 20, false),
-        new("foehn_stations", "", 2, 2, 10, true),
+        new("foehn_stations_together", "", 3, 2, 20, true),
+        new("foehn_zones_together", "", 2, 1, 10, true),
         new("foehn_first_month", "", 11, 1, 12, true),
         new("foehn_last_month", "", 3, 1, 12, true),
     ];

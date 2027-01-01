@@ -7,8 +7,8 @@ public sealed class EventThresholdsTests
     [Fact]
     public void Each_threshold_has_a_name_and_an_initial_value_within_its_limits()
     {
-        Assert.Equal(18, EventThresholds.Fields.Select(f => f.Name).Distinct().Count());
-        Assert.Equal(18, EventThresholds.Fields.Count);
+        Assert.Equal(19, EventThresholds.Fields.Select(f => f.Name).Distinct().Count());
+        Assert.Equal(19, EventThresholds.Fields.Count);
         Assert.All(EventThresholds.Fields, f => Assert.InRange(f.Initial, f.Min, f.Max));
     }
 
@@ -31,7 +31,7 @@ public sealed class EventThresholdsTests
     [InlineData("heat_low_1", 15.0)]
     [InlineData("rain_1_hour", double.NaN)]
     [InlineData("rain_2_hours", 10.0)]
-    [InlineData("foehn_stations", null)]
+    [InlineData("foehn_zones_together", null)]
     public void What_is_wrong_is_named(string name, double? value)
     {
         var values = new Dictionary<string, double>(EventThresholds.Initial.Values);

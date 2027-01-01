@@ -22,7 +22,6 @@ const snowfall = event({
 });
 const foehn = event({
   type: 'foehn',
-  confirmed: false,
   stations: [
     eventStation(
       1340,
@@ -113,7 +112,7 @@ describe('EventsPage', () => {
     await open();
     await answer([rain, snowfall, foehn]);
 
-    expect(groups()).toEqual(['In corso: Nevicata', 'Passati: Pioggia intensa, Foehn possibile']);
+    expect(groups()).toEqual(['In corso: Nevicata', 'Passati: Pioggia intensa, Foehn']);
     expect(text()).toContain('dal 28 dic 14:00');
     expect(text()).toContain('Fino a +34 cm (Lago Goillet) · 2 stazioni');
     expect(text()).toContain('non è un avviso ufficiale');
@@ -202,14 +201,14 @@ describe('EventsPage', () => {
     await answer([foehn], {}, 1);
     await answer([snowfall], {}, 0);
 
-    expect(groups()).toEqual(['Passati: Foehn possibile']);
+    expect(groups()).toEqual(['Passati: Foehn']);
   });
 
   it('ignores what does not exist in the address', async () => {
     await open('/eventi?tipo=grandine&periodo=sempre&stagione=monsoni');
     await answer([foehn]);
 
-    expect(groups()).toEqual(['Passati: Foehn possibile']);
+    expect(groups()).toEqual(['Passati: Foehn']);
     expect(
       [...page().querySelectorAll('[aria-pressed="true"]')].map((b) => b.textContent?.trim()),
     ).toEqual(['Tutti', '30 giorni', 'Tutte']);
@@ -236,7 +235,7 @@ describe('EventsPage', () => {
     await harness.fixture.whenStable();
 
     expect(text()).toContain('in almeno 3 stazioni entro 20 km');
-    expect(groups()).toEqual(['Passati: Foehn possibile']);
+    expect(groups()).toEqual(['Passati: Foehn']);
   });
 
   it('has the events also without the rules', async () => {
@@ -244,7 +243,7 @@ describe('EventsPage', () => {
     rules.error(new Error('502'));
     await answer([foehn]);
 
-    expect(groups()).toEqual(['Passati: Foehn possibile']);
+    expect(groups()).toEqual(['Passati: Foehn']);
     expect(page().querySelector('[role="alert"]')).toBeNull();
   });
 
@@ -258,7 +257,7 @@ describe('EventsPage', () => {
     await answer([foehn]);
 
     expect(page().querySelector('[role="alert"]')).toBeNull();
-    expect(groups()).toEqual(['Passati: Foehn possibile']);
+    expect(groups()).toEqual(['Passati: Foehn']);
   });
 
   it('says it once when nothing answers', async () => {

@@ -45,6 +45,6 @@ public sealed class EventGroupingTests
         [.. EventGrouping.Group(spells, withinKm).Select(g => string.Join(' ', g.Select(s => s.Station.Id).Order())).Order()];
 
     private static StationSpell Spell(int station, double? km, int start, int end) => new(
-        new(station, $"S{station}", km is null ? null : 45.5 + (km / KmPerDegree), km is null ? null : 7.3, 1500),
+        new(station, $"S{station}", km is null ? null : 45.5 + (km / KmPerDegree), km is null ? null : 7.3, 1500, null),
         new(At(start), At(end), []));
 }

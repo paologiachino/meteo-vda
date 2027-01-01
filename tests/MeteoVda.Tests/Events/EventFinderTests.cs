@@ -17,7 +17,7 @@ public sealed class EventFinderTests
 
         var found = Assert.Single(Find(Snowy(1, 0, 60), Snowy(2, 5, 70), Snowy(3, 10, 65)));
 
-        Assert.Equal((EventType.Snowfall, true, false), (found.Type, found.Confirmed, found.WithFoehn));
+        Assert.Equal((EventType.Snowfall, false), (found.Type, found.WithFoehn));
         Assert.Equal([2, 3, 1], found.Stations.Select(s => s.Station.Id)); // the most snow first
         Assert.Equal(found.Stations.Min(s => s.Spell.Start), found.Start);
         Assert.Equal(found.Stations.Max(s => s.Spell.End), found.End);
@@ -46,7 +46,7 @@ public sealed class EventFinderTests
     {
         var found = Assert.Single(Find(Rainy(1, 0, 1500, celsius: 10)));
 
-        Assert.Equal((EventType.IntenseRain, true, At(1), At(1)), (found.Type, found.Confirmed, found.Start, found.End));
+        Assert.Equal((EventType.IntenseRain, At(1), At(1)), (found.Type, found.Start, found.End));
         Assert.False(found.Stations[0].Spell.MayBeSnow);
     }
 
@@ -81,25 +81,52 @@ public sealed class EventFinderTests
     }
 
     [Fact]
-    public void One_station_alone_says_that_foehn_is_possible()
+    public void Foehn_is_at_several_stations_of_more_zones_at_the_same_elevation()
     {
-        Assert.False(Assert.Single(Find(Windy(1, 0))).Confirmed);
+        var found = Assert.Single(Find(Windy(1, 1500, "Cogne"), Windy(2, 1700, "Cogne"), Windy(3, 2000, "Ayas"), Windy(4, 3300, "Courmayeur")));
 
-        // However far: it takes the whole region
-        var found = Assert.Single(Find(Windy(1, 0), Windy(2, 90)));
-        Assert.True(found.Confirmed);
-        Assert.Equal(2, found.Stations.Count);
+        Assert.Equal((EventType.Foehn, At(1), At(2)), (found.Type, found.Start, found.End));
+        // With who saw it at another elevation
+        Assert.Equal([1, 2, 3, 4], found.Stations.Select(s => s.Station.Id).Order());
+    }
+
+    [Fact]
+    public void Less_than_that_is_not_foehn()
+    {
+        Assert.Empty(Find(Windy(1, 1500, "Cogne")));
+        Assert.Empty(Find(Windy(1, 1500, "Cogne"), Windy(2, 1500, "Ayas"))); // two stations
+        Assert.Empty(Find(Windy(1, 1500, "Cogne"), Windy(2, 1500, "Cogne"), Windy(3, 1500, "Aymavilles"))); // one zone
+        Assert.Empty(Find(Windy(1, 1500, "Cogne"), Windy(2, 1700, "Cogne"), Windy(3, 2001, "Ayas"))); // more than 500 m
+        Assert.Empty(Find(Windy(1, 1500, "Cogne"), Windy(2, 1500, "Cogne"), Windy(3, null, "Ayas")));
+        Assert.Empty(Find(Windy(1, 1500, "Cogne"), Windy(2, 1500, "Cogne"), Windy(3, 1500, null)));
+    }
+
+    [Fact]
+    public void It_must_be_foehn_there_in_the_same_hours()
+    {
+        // From one to the next, but never at all three
+        Assert.Empty(Find(Windy(1, 1500, "Cogne"), Windy(2, 1500, "Ayas", 1), Windy(3, 1500, "Ayas", 2)));
+        Assert.Single(Find(Windy(1, 1500, "Cogne"), Windy(2, 1500, "Ayas", 1), Windy(3, 1500, "Ayas", 1)));
+    }
+
+    [Fact]
+    public void How_many_stations_and_zones_can_change()
+    {
+        StationSeries[] two = [Windy(1, 1500, "Cogne"), Windy(2, 1500, "Cogne")];
+
+        Assert.Empty(EventFinder.Find(two, With(("foehn_stations_together", 2))));
+        Assert.Single(EventFinder.Find(two, With(("foehn_stations_together", 2), ("foehn_zones_together", 1))));
     }
 
     [Theory]
-    [InlineData(1, false)]
-    [InlineData(2, true)]
+    [InlineData(2, false)]
+    [InlineData(3, true)]
     public void The_heat_says_when_foehn_blew(int windy, bool withFoehn)
     {
         // The years after are its normal
         StationSeries[] warm = [.. Enumerable.Range(10, 3).Select(id => Station(id, 0, 1500, (Parameter.Temperature, [.. Same(12, 80), .. Same(5, 3 * 8760)])))];
 
-        var found = Find([.. warm, .. Enumerable.Range(1, windy).Select(id => Windy(id, 0))]);
+        var found = Find([.. warm, .. Enumerable.Range(1, windy).Select(id => Windy(id, 1500, id == 1 ? "Cogne" : "Ayas"))]);
 
         Assert.Equal(withFoehn, Assert.Single(found, e => e.Type == EventType.Heat).WithFoehn);
         Assert.DoesNotContain(found, e => e.Type == EventType.Foehn && e.WithFoehn);
@@ -110,7 +137,7 @@ public sealed class EventFinderTests
     {
         StationSeries[] warm = [.. Enumerable.Range(10, 3).Select(id => Station(id, 0, 1500, (Parameter.Temperature, [.. Same(5, 72), .. Same(12, 80), .. Same(5, 3 * 8760)])))];
 
-        Assert.False(Assert.Single(Find([.. warm, Windy(1, 0), Windy(2, 0)]), e => e.Type == EventType.Heat).WithFoehn);
+        Assert.False(Assert.Single(Find([.. warm, Windy(1, 1500, "Cogne"), Windy(2, 1500, "Cogne"), Windy(3, 1500, "Ayas")]), e => e.Type == EventType.Heat).WithFoehn);
     }
 
     [Fact]
@@ -131,10 +158,25 @@ public sealed class EventFinderTests
     private static StationSeries Rainy(int id, double km, double? elevation, double? celsius) =>
         Station(id, km, elevation, (Parameter.Precipitation, [0, 20, 0]), (Parameter.Temperature, Same(celsius, 3)));
 
-    private static StationSeries Windy(int id, double km) =>
-        Station(id, km, 1500, (Parameter.Temperature, [0, 5, 5]), (Parameter.Humidity, [90, 40, 40]), (Parameter.WindSpeed, [1, 8, 8]));
+    /// <summary>With foehn from the hour after that one to the next.</summary>
+    private static StationSeries Windy(int id, double? elevation, string? municipality, int hour = 0)
+    {
+        var station = Station(id, 0, elevation,
+            (Parameter.Temperature, [.. Same(0, hour + 1), 5, 5]), (Parameter.Humidity, [.. Same(90, hour + 1), 40, 40]), (Parameter.WindSpeed, [.. Same(1, hour + 1), 8, 8]));
+        return station with { Station = station.Station with { Municipality = municipality } };
+    }
+
+    private static EventThresholds With(params (string Name, double Value)[] changes)
+    {
+        var values = new Dictionary<string, double>(EventThresholds.Initial.Values);
+        foreach (var (name, value) in changes)
+        {
+            values[name] = value;
+        }
+        return EventThresholds.Read(values).Thresholds!;
+    }
 
     private static StationSeries Station(int id, double? km, double? elevation, params (Parameter Parameter, IEnumerable<double?> Values)[] series) => new(
-        new(id, $"S{id}", km is null ? null : 45.5 + (km / KmPerDegree), km is null ? null : 7.3, elevation),
+        new(id, $"S{id}", km is null ? null : 45.5 + (km / KmPerDegree), km is null ? null : 7.3, elevation, null),
         series.ToDictionary(s => s.Parameter, s => Grid(s.Values)));
 }

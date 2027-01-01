@@ -115,8 +115,6 @@ export interface NaturalEvent {
   /** The last hour; of heat, the midnight after the last day. */
   end: string;
   ongoing: boolean;
-  /** False for a foehn seen by fewer stations than its threshold. */
-  confirmed: boolean;
   with_foehn: boolean;
   stations: EventStation[];
 }

@@ -82,15 +82,6 @@ describe('eventTitle and eventSummary', () => {
         ],
       },
     ],
-    [
-      'Foehn possibile',
-      'Fino a +6,6 °C (La Grande Tête) · una sola stazione',
-      {
-        type: 'foehn',
-        confirmed: false,
-        stations: [eventStation(1, { temperature_rise: 6.6 }, { name: 'La Grande Tête' })],
-      },
-    ],
   ];
 
   it.each(rows)('%s: %s', (title, summary, given) => {
