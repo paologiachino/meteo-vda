@@ -436,7 +436,7 @@ function drawing(path: string): SVGElement {
       <!-- Under the buttons of the zoom, which are 10 px from the edges and 36 px high (styles.css).
            What the styles open is over the boxes of the large map -->
       <div
-        class="pointer-events-none absolute top-2.5 right-[calc(var(--map-right,0px)+0.625rem)] flex flex-col gap-2 pt-20 *:pointer-events-auto"
+        class="pointer-events-none absolute top-2.5 right-2.5 flex flex-col gap-2 pt-20 *:pointer-events-auto"
         [class]="full() ? 'z-5' : 'z-3'"
       >
         @if (!zones()) {

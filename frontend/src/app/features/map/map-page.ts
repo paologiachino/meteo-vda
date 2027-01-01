@@ -223,9 +223,9 @@ export class MapPage {
     );
     return {
       top: map && filters ? Math.max(0, filters.bottom - map.top) : 0,
-      right: map && list && this.wide() ? Math.max(0, map.right - list.left) : 0,
+      right: 0,
       bottom: 0,
-      left: 0,
+      left: map && list && this.wide() ? Math.max(0, list.right - map.left) : 0,
     };
   };
 

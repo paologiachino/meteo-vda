@@ -8,18 +8,17 @@
 }
 @if (store.stations()) {
   <!-- Two layouts around the same map, which MapLibre resizes: where it was and its zoom stay.
-       --credits: the room of the credits of the large map, and of the logo that some styles want.
-       --map-right: the buttons of the map are beside the list -->
+       --credits: the room of the credits of the large map, and of the logo that some styles want -->
   <div
     [class]="
       large()
-        ? 'relative isolate flex h-full flex-col overflow-hidden [--credits:2rem] has-[img[alt=Maptoolkit]]:[--credits:4.5rem] md:[--map-right:22.75rem]'
+        ? 'relative isolate flex h-full flex-col overflow-hidden [--credits:2rem] has-[img[alt=Maptoolkit]]:[--credits:4.5rem]'
         : 'grid gap-4 lg:h-[max(30rem,calc(100dvh-17rem))] lg:grid-cols-[minmax(0,1fr)_22rem]'
     "
   >
     @if (large()) {
       <div
-        class="pointer-events-none absolute top-2.5 left-2.5 z-4 flex max-h-[calc(100%-var(--credits)-1.25rem)] flex-col max-md:right-14 md:right-[calc(var(--map-right)+3.5rem)]"
+        class="pointer-events-none absolute top-2.5 left-2.5 z-4 flex max-h-[calc(100%-var(--credits)-1.25rem)] flex-col right-14 md:left-[23.25rem]"
       >
         <app-map-box #filtersBox heading="Filtri" [(open)]="filtersOpen">
           <div class="flex flex-wrap items-center gap-x-5 gap-y-3 px-3 pt-1 pb-3">
@@ -57,7 +56,7 @@
     </div>
     @if (large()) {
       <div
-        class="pointer-events-none z-4 flex shrink-0 flex-col md:absolute md:top-2.5 md:right-2.5 md:bottom-(--credits) md:w-88"
+        class="pointer-events-none z-4 flex shrink-0 flex-col md:absolute md:top-2.5 md:left-2.5 md:bottom-(--credits) md:w-88"
       >
         <app-map-box
           #listBox
