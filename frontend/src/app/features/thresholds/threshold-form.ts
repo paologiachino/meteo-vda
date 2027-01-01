@@ -6,13 +6,6 @@ export type Entry = { value: number } | { problem: string };
 
 const NBSP = '\u00a0';
 
-/** Of the thresholds of the heat, as the API names them. */
-export const HEAT_BANDS = [
-  { name: 'low', label: 'Sotto 1000 m', inside: 'sotto 1000 m' },
-  { name: 'middle', label: '1000-2000 m', inside: 'tra 1000 e 2000 m' },
-  { name: 'high', label: 'Sopra 2000 m', inside: 'sopra 2000 m' },
-] as const;
-
 export const MONTHS: readonly { value: number; label: string }[] = [
   'Gennaio',
   'Febbraio',
@@ -30,6 +23,7 @@ export const MONTHS: readonly { value: number; label: string }[] = [
 
 /** The label in its group, and the one that can stand alone. */
 const LABELS: Record<string, readonly [label: string, alone: string]> = {
+  heat_percentage: ['Giorni degli altri anni superati, almeno', 'Caldo, giorni superati'],
   heat_days: ['Giorni di fila, almeno', 'Caldo, giorni di fila'],
   heat_stations: ['Stazioni, almeno', 'Caldo, stazioni'],
   snow_24_hours: ['Neve in 24 ore, almeno', 'Neve in 24 ore'],
@@ -49,9 +43,9 @@ const LABELS: Record<string, readonly [label: string, alone: string]> = {
   distance_km: ['Tra stazioni dello stesso evento, al massimo', 'Distanza tra le stazioni'],
 };
 
-/** The thresholds of the page, but for those of the heat by month. */
+/** The thresholds of the page. */
 export const GROUPS: readonly { title: string; names: readonly string[] }[] = [
-  { title: 'Caldo', names: ['heat_days', 'heat_stations'] },
+  { title: 'Caldo', names: ['heat_percentage', 'heat_days', 'heat_stations'] },
   { title: 'Neve', names: ['snow_24_hours', 'snow_stations'] },
   {
     title: 'Pioggia',
@@ -72,10 +66,6 @@ export const GROUPS: readonly { title: string; names: readonly string[] }[] = [
   { title: 'Distanza', names: ['distance_km'] },
 ];
 
-export function heatName(band: string, month: number): string {
-  return `heat_${band}_${month}`;
-}
-
 export function isMonth(name: string): boolean {
   return name === 'foehn_first_month' || name === 'foehn_last_month';
 }
@@ -84,14 +74,8 @@ export function thresholdLabel(name: string): string {
   return LABELS[name]?.[0] ?? aloneLabel(name);
 }
 
-/** "Caldo a gennaio, sotto 1000 m". */
+/** "Caldo, giorni di fila". */
 export function aloneLabel(name: string): string {
-  for (const { name: band, inside } of HEAT_BANDS) {
-    const month = MONTHS.find(({ value }) => heatName(band, value) === name)?.label.toLowerCase();
-    if (month) {
-      return `Caldo ${month.startsWith('a') ? 'ad' : 'a'} ${month}, ${inside}`;
-    }
-  }
   return LABELS[name]?.[1] ?? name;
 }
 

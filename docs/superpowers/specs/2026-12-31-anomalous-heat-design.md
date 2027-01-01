@@ -1,6 +1,7 @@
 # Heat against each station's normal — design
 
-Status: approach approved by the owner on 2026-12-31. It replaces "Heat out of season" of the
+Status: approach approved by the owner on 2026-12-31, built on 2027-01-01 once the years were in the
+archive. It replaces "Heat out of season" of the
 [events' design](2026-12-30-weather-events-design.md).
 
 "My call" marks a choice the owner has not made.
@@ -28,8 +29,18 @@ at most, and for a value at each elevation.
   region, no more one for each band.
 - For each station the highest temperature and how much it is over its normal, the mean of
   the days it is compared with. The page tells both at each elevation.
+- The strength of the event, which orders the stations and colours the map, is how much it is
+  over the normal: by the temperature alone the bottom of the valley would always be the
+  darkest. The steps of the colours, 6, 8 and 10 °C, are an estimate (my call), as the thresholds.
+- The elevation of a station does not count any more, and `elevation_band` is no longer in the API.
+  The column `band` stays in the table, empty: a version of the service before this one reads it.
 - "Soglie" has the percentage in place of the 36 temperatures. The changes already made to
   those stay in the history of the thresholds, and are not shown.
+
+**To be corrected on the archive:** "3 stations" was of about 20 in a band, and is now of all of them,
+about 95. On made-up temperatures, which go together in the region as the real ones may, it gives 15 to 20
+events a year, and 30 stations 7. The initial value stays the one approved; "Soglie" now lets it go up to
+50, and says how many events there were before and after.
 
 **What it cannot say:** a normal is of 30 years, and these are 3. The page says "rispetto agli
 altri anni in archivio".
@@ -65,4 +76,4 @@ altri anni in archivio".
 ## Delivery
 
 1. The two more years. The owner merges it, and looks at what the source gave.
-2. The rule, a higher `RulesVersion`, the page and "Soglie": only if the years are there.
+2. The rule, a higher `RulesVersion`, the page and "Soglie", once the years are there.

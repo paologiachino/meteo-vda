@@ -11,6 +11,9 @@ public sealed class EventsApiTests
 {
     private const string January = "/api/v1/events?from=2026-01-01T00:00:00Z&to=2026-02-01T00:00:00Z";
 
+    /// <summary>The hour when 10 July begins in the place.</summary>
+    private static readonly int July = (int)(DateTimeOffset.Parse("2026-07-09T22:00Z", null) - At(0)).TotalHours;
+
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -29,7 +32,7 @@ public sealed class EventsApiTests
         Assert.Equal(
             """
             [{"type":"snowfall","start":"2026-01-11T07:00:00+00:00","end":"2026-01-11T10:00:00+00:00",
-            "ongoing":true,"confirmed":true,"elevation_band":null,"with_foehn":false,"stations":[
+            "ongoing":true,"confirmed":true,"with_foehn":false,"stations":[
             {"id":2,"name":"S2","elevation_m":1500,"start":"2026-01-11T07:00:00+00:00","end":"2026-01-11T10:00:00+00:00","may_be_snow":false,
             "amounts":[{"name":"snow_rise","unit":"cm","value":14,"at":"2026-01-11T10:00:00+00:00"},
             {"name":"snow_depth","unit":"cm","value":64,"at":"2026-01-11T10:00:00+00:00"}]},
@@ -44,13 +47,14 @@ public sealed class EventsApiTests
     }
 
     [Fact]
-    public async Task The_heat_has_its_band_and_a_rain_can_be_snow()
+    public async Task The_heat_is_over_the_normal_and_a_rain_can_be_snow()
     {
         await using var api = await StartAsync(At(100));
         await SaveStationsAsync(api.Database, 1, 2, 3, 4);
         foreach (var station in (int[])[1, 2, 3])
         {
             await SaveAsync(api.Database, station, Parameter.Temperature, 0, Same(12.5, 80)); // from the 10th to the 13th
+            await SaveNormalAsync(api.Database, station, 0, 5);
         }
         await SaveAsync(api.Database, 4, Parameter.Precipitation, 90, 16.4);
         await CalculateAsync(api, At(100));
@@ -58,9 +62,8 @@ public sealed class EventsApiTests
         var events = (await api.JsonAsync(January)).GetProperty("events").EnumerateArray().ToList();
 
         Assert.Equal(["intense_rain", "heat"], events.Select(Type)); // the latest first
-        Assert.Equal((JsonValueKind.Null, "middle"), (events[0].GetProperty("elevation_band").ValueKind, events[1].GetProperty("elevation_band").GetString()));
         Assert.True(events[0].GetProperty("stations")[0].GetProperty("may_be_snow").GetBoolean());
-        Assert.Equal("""[{"name":"highest_temperature","unit":"°C","value":12.5,"at":"2026-01-10T00:00:00+00:00"}]""",
+        Assert.Equal("""[{"name":"above_normal","unit":"°C","value":7.5,"at":"2026-01-10T00:00:00+00:00"},{"name":"highest_temperature","unit":"°C","value":12.5,"at":"2026-01-10T00:00:00+00:00"}]""",
             events[1].GetProperty("stations")[0].GetProperty("amounts").GetRawText());
     }
 
@@ -81,7 +84,8 @@ public sealed class EventsApiTests
         await SaveAsync(api.Database, 1, Parameter.Precipitation, 0, 0, 20, 0);
         foreach (var station in (int[])[1, 2, 3])
         {
-            await SaveAsync(api.Database, station, Parameter.Temperature, (int)(DateTimeOffset.Parse("2026-07-09T22:00Z", null) - At(0)).TotalHours, Same(30, 72));
+            await SaveAsync(api.Database, station, Parameter.Temperature, July, Same(30, 72));
+            await SaveNormalAsync(api.Database, station, July, 20);
         }
         await CalculateAsync(api, At(0));
 
@@ -152,7 +156,8 @@ public sealed class EventsApiTests
         await SaveStationsAsync(api.Database, 1, 2, 3);
         foreach (var station in (int[])[1, 2, 3])
         {
-            await SaveAsync(api.Database, station, Parameter.Temperature, (int)(DateTimeOffset.Parse("2026-07-09T22:00Z", null) - At(0)).TotalHours, Same(30, 72));
+            await SaveAsync(api.Database, station, Parameter.Temperature, July, Same(30, 72));
+            await SaveNormalAsync(api.Database, station, July, 20);
         }
         await CalculateAsync(api, At(0));
 

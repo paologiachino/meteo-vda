@@ -34,7 +34,7 @@ public static class EventFinder
 
         IEnumerable<NaturalEvent> Together(EventType type, Func<StationSeries, IReadOnlyList<Spell>> spells, double? withinKm) =>
             EventGrouping.Group([.. stations.SelectMany(s => spells(s).Select(spell => new StationSpell(s.Station, spell)))], withinKm)
-                .Select(g => new NaturalEvent(type, g.Min(s => s.Spell.Start), g.Max(s => s.Spell.End), null, Confirmed: true, WithFoehn: false, Ordered(g)));
+                .Select(g => new NaturalEvent(type, g.Min(s => s.Spell.Start), g.Max(s => s.Spell.End), Confirmed: true, WithFoehn: false, Ordered(g)));
     }
 
     internal static IReadOnlyList<StationSpell> Ordered(IEnumerable<StationSpell> spells) =>

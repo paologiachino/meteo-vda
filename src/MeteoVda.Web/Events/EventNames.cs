@@ -2,31 +2,21 @@ using System.Text.Json;
 
 namespace MeteoVda.Web.Events;
 
-/// <summary>The names in the API and in the archive: "intense_rain", "low".</summary>
+/// <summary>The names in the API and in the archive: "intense_rain".</summary>
 public static class EventNames
 {
-    public static string Name(this EventType type) => NameOf(type);
-
-    public static string Name(this ElevationBand band) => NameOf(band);
+    public static string Name(this EventType type) => JsonNamingPolicy.SnakeCaseLower.ConvertName(type.ToString());
 
     /// <summary>Null when there is no such type. By name only: Enum.TryParse would take numbers too.</summary>
-    public static EventType? Type(string name) => Of<EventType>(name);
-
-    public static ElevationBand? Band(string name) => Of<ElevationBand>(name);
-
-    private static T? Of<T>(string name)
-        where T : struct, Enum
+    public static EventType? Type(string name)
     {
-        foreach (var value in Enum.GetValues<T>())
+        foreach (var type in Enum.GetValues<EventType>())
         {
-            if (NameOf(value) == name)
+            if (type.Name() == name)
             {
-                return value;
+                return type;
             }
         }
         return null;
     }
-
-    private static string NameOf<T>(T value)
-        where T : struct, Enum => JsonNamingPolicy.SnakeCaseLower.ConvertName(value.ToString());
 }

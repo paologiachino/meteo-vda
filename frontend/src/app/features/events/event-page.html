@@ -127,6 +127,9 @@
                   class="py-1.5 pr-3 text-right align-top font-medium whitespace-nowrap tabular-nums"
                 >
                   {{ row.value }}
+                  @if (row.also) {
+                    <span class="block text-xs font-normal">{{ row.also }}</span>
+                  }
                 </td>
                 <td class="py-1.5 align-top text-xs leading-5 text-muted">
                   @if (row.range) {
@@ -141,6 +144,10 @@
         <p class="mt-1 text-xs text-muted">
           Valore centrale delle stazioni dell'evento. Premi una quota per vedere solo le sue, anche
           nella mappa.
+          @if (h.type === 'heat') {
+            La norma di una stazione è la media delle sue massime negli stessi giorni, 15 prima e 15
+            dopo, negli altri anni in archivio.
+          }
         </p>
       }
       <h3 class="mt-4 text-sm font-medium">Stazioni</h3>
@@ -175,9 +182,9 @@
                   @for (amount of spell.amounts; track amount.name) {
                     <div>
                       <span class="whitespace-nowrap tabular-nums">{{ amount.text }}</span>
-                      @if (amount.ground) {
+                      @if (amount.under) {
                         <span class="block text-xs whitespace-nowrap tabular-nums">{{
-                          amount.ground
+                          amount.under
                         }}</span>
                       }
                       <span class="block text-xs text-muted">{{ amount.when }}</span>

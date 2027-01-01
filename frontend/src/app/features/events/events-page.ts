@@ -169,14 +169,8 @@ export class EventsPage {
 
   private shown(event: NaturalEvent) {
     return {
-      // They have no number: two of a type that begin together are of other stations, or bands
-      key: [
-        event.type,
-        event.start,
-        event.elevation_band,
-        event.stations[0].id,
-        event.stations[0].start,
-      ].join(' '),
+      // They have no number: two of a type that begin together are of other stations
+      key: [event.type, event.start, event.stations[0].id, event.stations[0].start].join(' '),
       address: eventAddress(event),
       sign: eventSign(event.type),
       title: eventTitle(event),

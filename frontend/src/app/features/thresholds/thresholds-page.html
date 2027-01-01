@@ -5,8 +5,8 @@
   ogni salvataggio si cercano di nuovo in tutto l'archivio.
 </p>
 
-<ng-template #box let-entry="entry" let-label="label" let-inTable="inTable">
-  <label [for]="entry.name" [class]="inTable ? 'sr-only' : 'mb-1 block text-sm'">{{ label }}</label>
+<ng-template #box let-entry="entry" let-label="label">
+  <label [for]="entry.name" class="mb-1 block text-sm">{{ label }}</label>
   <span class="flex items-center gap-1.5">
     @if (isMonth(entry.name)) {
       <select
@@ -70,62 +70,10 @@
         <section class="rounded-2xl border border-line bg-white p-4">
           <h2 class="mb-3 font-semibold">{{ group.title }}</h2>
           @if (group.title === 'Caldo') {
-            <p class="mb-2 text-sm text-muted" id="heat-of-the-day">
-              Massima del giorno, almeno, per mese e fascia di quota.
+            <p class="mb-3 max-w-3xl text-sm text-muted">
+              In una stazione un giorno è caldo quando la sua massima supera quella di almeno questa
+              percentuale degli stessi giorni, 15 prima e 15 dopo, negli altri anni in archivio.
             </p>
-            <div class="mb-3 sm:hidden">
-              <label for="month" class="mb-1 block text-sm">Mese</label>
-              <select
-                id="month"
-                class="rounded-lg border border-line bg-white px-2 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral"
-                (change)="chooseMonth($event)"
-              >
-                @for (option of months; track option.value) {
-                  <option [value]="option.value" [selected]="option.value === month()">
-                    {{ option.label }}
-                  </option>
-                }
-              </select>
-            </div>
-            <table
-              class="mb-4 w-full max-w-2xl text-sm max-sm:block"
-              aria-describedby="heat-of-the-day"
-            >
-              <thead class="text-xs text-muted max-sm:sr-only">
-                <tr>
-                  <th scope="col" class="py-1 pr-3 text-left font-medium">Mese</th>
-                  @for (band of bands; track band.name) {
-                    <th scope="col" class="px-2 py-1 text-left font-medium">{{ band.label }}</th>
-                  }
-                </tr>
-              </thead>
-              <tbody class="max-sm:block">
-                @for (row of months; track row.value) {
-                  <tr class="max-sm:block" [class.max-sm:hidden]="row.value !== month()">
-                    <th scope="row" class="py-1 pr-3 text-left font-normal max-sm:sr-only">
-                      {{ row.label }}
-                    </th>
-                    @for (band of bands; track band.name) {
-                      <td
-                        class="px-2 py-1 align-top max-sm:flex max-sm:items-start max-sm:justify-between max-sm:px-0"
-                      >
-                        <span class="py-1.5 sm:hidden" aria-hidden="true">{{ band.label }}</span>
-                        <div>
-                          <ng-container
-                            [ngTemplateOutlet]="box"
-                            [ngTemplateOutletContext]="{
-                              entry: entries().get(heatName(band.name, row.value)),
-                              label: row.label + ', ' + band.label,
-                              inTable: true,
-                            }"
-                          />
-                        </div>
-                      </td>
-                    }
-                  </tr>
-                }
-              </tbody>
-            </table>
           }
           <div class="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
             @for (name of group.names; track name) {

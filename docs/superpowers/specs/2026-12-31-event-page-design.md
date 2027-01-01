@@ -52,8 +52,8 @@ it is gone: "Questo evento non c'è più", with the link to the list.
   event is shown as out of it.
 - A new spelling of a municipality at the source could leave a station without a zone: the page
   says how many are.
-- Heat: until the rule against the normal, the colour is that of the highest temperature, so the
-  valley floor is always the darkest. After, the colour is the difference from the normal.
+- Heat: the colour is the difference from the normal, and the highest temperature is under it. By
+  the temperature alone the valley floor would always be the darkest.
 
 ## Approaches
 

@@ -41,6 +41,15 @@ internal static class EventSetup
     public static Task SaveAsync(TestDatabase database, int station, Parameter parameter, int first, params IEnumerable<double?> values) =>
         new Archive(database.App).SaveReadingsAsync(station, [.. values.Select((v, i) => new Reading(parameter, At(first + i), v))], At(0), Cancellation);
 
+    /// <summary>The temperature of the two years before, in the days around At(hour): its normal.</summary>
+    public static async Task SaveNormalAsync(TestDatabase database, int station, int hour, double celsius)
+    {
+        foreach (var years in (int[])[1, 2])
+        {
+            await SaveAsync(database, station, Parameter.Temperature, hour - (years * 365 * 24) - (20 * 24), Same(celsius, 45 * 24));
+        }
+    }
+
     /// <summary>40 hours, with so much new snow from At(31) to At(34).</summary>
     public static IEnumerable<double?> Snowfall(double centimetres) => [.. Same(50, 30), 50 + (centimetres / 2), .. Same(50 + centimetres, 9)];
 

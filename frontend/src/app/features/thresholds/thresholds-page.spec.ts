@@ -89,7 +89,7 @@ describe('ThresholdsPage', () => {
     await settle();
   };
 
-  it('has the thresholds in groups, with the heat by month and band', async () => {
+  it('has the thresholds in groups', async () => {
     await answer();
 
     expect([...page().querySelectorAll('h2')].map((h) => h.textContent?.trim())).toEqual([
@@ -104,13 +104,14 @@ describe('ThresholdsPage', () => {
     expect(field('foehn_wind_speed').value).toBe('18');
     // The decimal keyboard of the iPhone has no minus
     expect(
-      ['snow_24_hours', 'heat_days', 'heat_low_1', 'rain_coldest'].map((name) =>
+      ['snow_24_hours', 'heat_percentage', 'heat_days', 'rain_coldest'].map((name) =>
         field(name).getAttribute('inputmode'),
       ),
-    ).toEqual(['decimal', 'numeric', 'text', 'text']);
+    ).toEqual(['decimal', 'numeric', 'numeric', 'text']);
     expect(field('foehn_first_month')).toBeInstanceOf(HTMLSelectElement);
-    expect(page().querySelectorAll('tbody tr').length).toBe(12);
-    expect(page().querySelectorAll('tbody input').length).toBe(36);
+    expect(field('heat_percentage').value).toBe('90');
+    expect(text()).toContain('negli altri anni in archivio');
+    expect(page().querySelectorAll('input, select').length).toBe(18);
     expect(text()).toContain('Nessuna modifica: sono in uso i valori iniziali.');
     // Each has a name for who does not see the page
     for (const input of page().querySelectorAll('input, select')) {
@@ -132,7 +133,7 @@ describe('ThresholdsPage', () => {
     await press('Salvataggio…');
     expect(saved.length).toBe(1);
     expect(saved[0].basedOn).toBe(7);
-    expect(Object.keys(saved[0].values).length).toBe(53);
+    expect(Object.keys(saved[0].values).length).toBe(18);
     expect(saved[0].values['snow_24_hours']).toBe(12.5);
     expect(saved[0].values['foehn_wind_speed']).toBe(5);
 
@@ -173,31 +174,20 @@ describe('ThresholdsPage', () => {
   it('explains a wrong number beside it, and does not save', async () => {
     await answer();
     await write('snow_24_hours', '12');
-    await write('heat_low_3', '');
+    await write('rain_1_hour', '');
 
     expect(canSave()).toBe(false);
-    const wrong = field('heat_low_3');
+    const wrong = field('rain_1_hour');
     expect(wrong.getAttribute('aria-invalid')).toBe('true');
     expect(
       page().querySelector(`#${wrong.getAttribute('aria-describedby')}`)?.textContent,
     ).toContain('Serve un numero');
-    // On a phone its month can be out of sight
-    expect(text()).toContain('Da correggere: Caldo a marzo, sotto 1000 m.');
+    // It can be out of sight
+    expect(text()).toContain("Da correggere: Pioggia in un'ora.");
 
-    await write('heat_low_3', '15,5');
+    await write('rain_1_hour', '15,5');
     expect(wrong.getAttribute('aria-invalid')).toBeNull();
     expect(canSave()).toBe(true);
-  });
-
-  it('on a phone shows the month chosen', async () => {
-    await answer();
-    await write('month', '3');
-
-    const shown = [...page().querySelectorAll('tbody tr')].filter(
-      (row) => !row.classList.contains('max-sm:hidden'),
-    );
-    expect(shown.length).toBe(1);
-    expect(shown[0].querySelector('th')?.textContent?.trim()).toBe('Marzo');
   });
 
   it('fills in the initial values without saving', async () => {

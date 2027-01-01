@@ -17,7 +17,7 @@ public static class ThresholdsEndpoints
             .WithSummary("From when on something is an event")
             .WithDescription("""
                 The thresholds in use, with the initial ones and the limits of each, and the latest 100 changes. "id" is the version,
-                null while they are the initial ones. "whole": only whole numbers. The names of the heat have the band and the month.
+                null while they are the initial ones. "whole": only whole numbers.
                 """)
             .Produces<Thresholds>();
         api.MapPut("/events/thresholds", SaveAsync)

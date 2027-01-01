@@ -27,7 +27,7 @@ public sealed class ThresholdsApiTests
         Assert.Equal(["id", "saved_at", "fields", "changes"], answer.EnumerateObject().Select(p => p.Name));
         Assert.Equal((JsonValueKind.Null, JsonValueKind.Null), (answer.GetProperty("id").ValueKind, answer.GetProperty("saved_at").ValueKind));
         Assert.Equal(EventThresholds.Fields.Select(f => f.Name), answer.GetProperty("fields").EnumerateArray().Select(f => f.GetProperty("name").GetString()));
-        Assert.Equal("""{"name":"heat_low_1","unit":"°C","value":15,"initial":15,"min":-20,"max":45,"whole":false}""", Field(answer, "heat_low_1").GetRawText());
+        Assert.Equal("""{"name":"heat_percentage","unit":"%","value":90,"initial":90,"min":50,"max":99,"whole":true}""", Field(answer, "heat_percentage").GetRawText());
         Assert.Equal(0, answer.GetProperty("changes").GetArrayLength());
     }
 
@@ -88,6 +88,24 @@ public sealed class ThresholdsApiTests
         Assert.Equal((100, "129 130", "30 31"), (changes.Count, changes[0], changes[^1]));
     }
 
+    /// <summary>As the temperatures of the heat by month, which came before its percentage.</summary>
+    [Fact]
+    public async Task A_threshold_of_before_is_neither_told_nor_in_the_way()
+    {
+        await using var api = await StartAsync();
+        await api.Database.ExecuteAsync("""
+            INSERT INTO event_thresholds (saved_at, thresholds) VALUES
+                ('2026-01-01T00:00:00Z', '{"heat_low_1": 16, "snow_24_hours": 11}'), ('2026-01-02T00:00:00Z', '{"heat_low_1": 17, "snow_24_hours": 11}')
+            """);
+
+        var answer = await api.JsonAsync(Path);
+
+        Assert.Equal(2, answer.GetProperty("id").GetInt64());
+        Assert.Equal(90, Field(answer, "heat_percentage").GetProperty("value").GetDouble());
+        Assert.Equal("""[{"saved_at":"2026-01-01T00:00:00+00:00","name":"snow_24_hours","from":10,"to":11}]""", answer.GetProperty("changes").GetRawText());
+        Assert.Equal(HttpStatusCode.OK, (await SaveAsync(api, 2, ("heat_percentage", 95))).Status);
+    }
+
     [Fact]
     public async Task What_did_not_change_is_not_a_version()
     {
@@ -104,7 +122,7 @@ public sealed class ThresholdsApiTests
     }
 
     [Theory]
-    [InlineData("heat_low_1", "45.1", "\"heat_low_1\" must be a number from -20 to 45.")]
+    [InlineData("rain_coldest", "5.1", "\"rain_coldest\" must be a number from -5 to 5.")]
     [InlineData("heat_days", "2.5", "\"heat_days\" must be a whole number from 2 to 10.")]
     [InlineData("snow_24_hours", "null", "\"snow_24_hours\" must be a number")]
     [InlineData("snow_24_hours", "\"12\"", "\"snow_24_hours\" must be a number")]
@@ -134,7 +152,7 @@ public sealed class ThresholdsApiTests
     [InlineData("[]", "values")]
     [InlineData("""{"based_on":null}""", "values")]
     [InlineData("""{"based_on":null,"values":[]}""", "values")]
-    [InlineData("""{"based_on":null,"values":{}}""", "heat_low_1")]
+    [InlineData("""{"based_on":null,"values":{}}""", "heat_percentage")]
     [InlineData("""{"based_on":null,"values":{"\ud800":1}}""", "JSON")]
     [InlineData("""{"values":{}}""", "based_on")]
     [InlineData("""{"based_on":"1","values":{}}""", "based_on")]

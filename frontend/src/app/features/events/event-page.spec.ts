@@ -144,6 +144,29 @@ describe('EventPage', () => {
     expect(plain(page())).toContain('Fino a +28 cm');
   });
 
+  it('has of a heat how much it was over the normal, and under it the temperature', async () => {
+    await open('/eventi/caldo/20261228T1300Z/1', [
+      event({
+        type: 'heat',
+        start: START,
+        stations: [
+          eventStation(
+            1,
+            { above_normal: 8.5, highest_temperature: 12.4 },
+            { name: 'Pont', elevation_m: 1951, start: START },
+          ),
+        ],
+      }),
+    ]);
+
+    const lines = [...page().querySelectorAll('table[aria-label="Stazioni"] tbody td span')];
+    expect(lines.map(plain)).toEqual(['+8,5 °C sulla norma', 'Massima 12,4 °C', '24 dic 2:00']);
+    expect(plain(page().querySelector('table[aria-label="Per quota"] tbody td')!)).toMatch(
+      /\+8,5 °C ?Massima 12,4 °C/,
+    );
+    expect(plain(page())).toContain('negli altri anni in archivio');
+  });
+
   it('leaves only a zone, with its stations out of the event, and has it in the address', async () => {
     await open();
     await press('[aria-label^="Rhêmes e Valsavarenche"]');

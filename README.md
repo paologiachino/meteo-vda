@@ -138,7 +138,7 @@ endpoint is in `bruno/`. At most 600 requests a minute in all.
 | `POST /conditions` | the conditions near at most 50 points: now, and over the last 24 and 72 hours |
 | `GET /archive` | what the archive holds: since when, how many stations and measurements, by type of value and year, and the space it takes |
 | `GET /webcams` | the webcams of the region: where they are, and the photo or the iframe of their source |
-| `GET /events?from=&to=&type=` | the natural events that touch a period, 366 days at most: snowfalls, intense or prolonged rain, heat for the season, foehn |
+| `GET /events?from=&to=&type=` | the natural events that touch a period, 366 days at most: snowfalls, intense or prolonged rain, unusual heat, foehn |
 | `GET /events/thresholds` | from when on something is an event: the values in use, the initial ones, their limits, the latest 100 changes |
 | `PUT /events/thresholds` | saves all the thresholds and finds the events again, both or neither: how many of each type in the last year, before and after |
 | `GET /health` | whether the service works, and when the source was last read |

@@ -84,6 +84,8 @@ export interface EventAmount {
     | 'rain_3_hours'
     | 'rain_24_hours'
     | 'rain_72_hours'
+    /** How much the highest temperature was over the mean of the same days in the other years. */
+    | 'above_normal'
     | 'highest_temperature'
     | 'temperature_rise'
     | 'lowest_humidity'
@@ -115,8 +117,6 @@ export interface NaturalEvent {
   ongoing: boolean;
   /** False for a foehn seen by fewer stations than its threshold. */
   confirmed: boolean;
-  /** Of heat. */
-  elevation_band: 'low' | 'middle' | 'high' | null;
   with_foehn: boolean;
   stations: EventStation[];
 }

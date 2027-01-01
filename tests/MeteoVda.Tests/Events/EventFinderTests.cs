@@ -17,7 +17,7 @@ public sealed class EventFinderTests
 
         var found = Assert.Single(Find(Snowy(1, 0, 60), Snowy(2, 5, 70), Snowy(3, 10, 65)));
 
-        Assert.Equal((EventType.Snowfall, null, true, false), (found.Type, found.Band, found.Confirmed, found.WithFoehn));
+        Assert.Equal((EventType.Snowfall, true, false), (found.Type, found.Confirmed, found.WithFoehn));
         Assert.Equal([2, 3, 1], found.Stations.Select(s => s.Station.Id)); // the most snow first
         Assert.Equal(found.Stations.Min(s => s.Spell.Start), found.Start);
         Assert.Equal(found.Stations.Max(s => s.Spell.End), found.End);
@@ -96,8 +96,8 @@ public sealed class EventFinderTests
     [InlineData(2, true)]
     public void The_heat_says_when_foehn_blew(int windy, bool withFoehn)
     {
-        // January asks for 12 °C at 1500 m
-        StationSeries[] warm = [.. Enumerable.Range(10, 3).Select(id => Station(id, 0, 1500, (Parameter.Temperature, Same(12, 80))))];
+        // The years after are its normal
+        StationSeries[] warm = [.. Enumerable.Range(10, 3).Select(id => Station(id, 0, 1500, (Parameter.Temperature, [.. Same(12, 80), .. Same(5, 3 * 8760)])))];
 
         var found = Find([.. warm, .. Enumerable.Range(1, windy).Select(id => Windy(id, 0))]);
 
@@ -108,7 +108,7 @@ public sealed class EventFinderTests
     [Fact]
     public void Foehn_of_other_days_is_not_of_the_heat()
     {
-        StationSeries[] warm = [.. Enumerable.Range(10, 3).Select(id => Station(id, 0, 1500, (Parameter.Temperature, [.. Same(5, 72), .. Same(12, 80)])))];
+        StationSeries[] warm = [.. Enumerable.Range(10, 3).Select(id => Station(id, 0, 1500, (Parameter.Temperature, [.. Same(5, 72), .. Same(12, 80), .. Same(5, 3 * 8760)])))];
 
         Assert.False(Assert.Single(Find([.. warm, Windy(1, 0), Windy(2, 0)]), e => e.Type == EventType.Heat).WithFoehn);
     }
