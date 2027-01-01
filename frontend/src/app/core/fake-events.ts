@@ -8,7 +8,6 @@ export function event(given: Partial<NaturalEvent> = {}): NaturalEvent {
     end: '2026-12-24T01:00:00+00:00',
     ongoing: false,
     confirmed: true,
-    elevation_band: null,
     with_foehn: false,
     stations: [eventStation(1)],
     ...given,

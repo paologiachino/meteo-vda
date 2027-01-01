@@ -13,13 +13,7 @@ import { STRENGTH, strengths } from './event-strength';
 /** Between a number and its unit: they stay on the same line. */
 const NBSP = '\u00a0';
 
-const BANDS = {
-  low: `sotto 1000${NBSP}m`,
-  middle: `tra 1000 e 2000${NBSP}m`,
-  high: `sopra 2000${NBSP}m`,
-};
-
-/** "Nevicata", "Caldo fuori stagione · sotto 1000 m". */
+/** "Nevicata", "Foehn possibile". */
 export function eventTitle(event: NaturalEvent): string {
   switch (event.type) {
     case 'snowfall':
@@ -29,9 +23,7 @@ export function eventTitle(event: NaturalEvent): string {
     case 'prolonged_rain':
       return 'Pioggia prolungata';
     case 'heat':
-      return ['Caldo fuori stagione', event.elevation_band && BANDS[event.elevation_band]]
-        .filter((part) => part)
-        .join(' · ');
+      return 'Caldo anomalo';
     case 'foehn':
       return event.confirmed ? 'Foehn' : 'Foehn possibile';
   }
@@ -100,6 +92,8 @@ export function amountText({ name, value }: EventAmount): string {
       return `In 24 ore ${millimetres(value)}`;
     case 'rain_72_hours':
       return `In 72 ore ${millimetres(value)}`;
+    case 'above_normal':
+      return `+${formatValue('temperature', value)} sulla norma`;
     case 'highest_temperature':
       return `Massima ${formatValue('temperature', value)}`;
     case 'temperature_rise':
@@ -114,8 +108,12 @@ export function amountText({ name, value }: EventAmount): string {
 }
 
 /** The most at a station, with its name. */
-function strongest(event: NaturalEvent): string {
+function strongest(event: NaturalEvent): string | null {
   const found = [...strengths(event)];
+  if (found.length === 0) {
+    // Found by the rules before these, which the service is about to replace
+    return null;
+  }
   const [id, value] = found.reduce((a, b) => (b[1] > a[1] ? b : a), found[0]);
   const text = STRENGTH[event.type].text(value);
   const spells = event.stations.filter((station) => station.id === id);
@@ -126,10 +124,12 @@ function strongest(event: NaturalEvent): string {
     snowfall: `Fino a ${text}`,
     intense_rain: `${text} in ${inOneHour ? "un'ora" : '3 ore'}`,
     prolonged_rain: text,
-    heat: `Fino a ${text}`,
+    heat: `Fino a ${text} sulla norma`,
     foehn: `Fino a ${text}`,
   }[event.type];
-  return `${says} (${spells[0].name})`;
+  const highest = spells[0].amounts.find(({ name }) => name === 'highest_temperature');
+  const where = [spells[0].name, highest && formatValue('temperature', highest.value)];
+  return `${says} (${where.filter((part) => part).join(', ')})`;
 }
 
 function centimetres(value: number): string {

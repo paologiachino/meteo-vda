@@ -12,7 +12,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 
 import { MeteoApi } from '../../core/meteo-api';
-import { EventStation, NaturalEvent } from '../../core/meteo-api.types';
+import { EventAmount, EventStation, NaturalEvent } from '../../core/meteo-api.types';
 import { StationsStore } from '../../core/stations.store';
 import { ElevationMenu } from '../../shared/elevation-menu';
 import { isInSlice } from '../../shared/elevation-slice';
@@ -30,6 +30,12 @@ import { zoneOf } from '../../shared/zones/zones';
 
 /** Its beginning can move a little from a calculation to the next. */
 const AROUND_MS = 24 * 3_600_000;
+
+/** The absolute value of a difference, of the same hour: it goes under it. */
+const UNDER: Partial<Record<EventAmount['name'], EventAmount['name']>> = {
+  snow_rise: 'snow_depth',
+  above_normal: 'highest_temperature',
+};
 
 /** One event: where it was, how strong at each elevation, and its stations. */
 @Component({
@@ -123,11 +129,11 @@ export class EventPage {
           when: eventWhen({ ...spell, type: event.type, ongoing: false }, now),
           mayBeSnow: spell.may_be_snow,
           amounts: spell.amounts
-            .filter(({ name }) => name !== 'snow_depth')
+            .filter(({ name }) => !isUnder(name, spell))
             .map((amount) => ({
               name: amount.name,
               text: amountText(amount),
-              ground: amount.name === 'snow_rise' ? groundText(spell) : null,
+              under: underText(amount, spell),
               when: eventWhen(
                 { type: 'snowfall', start: amount.at, end: amount.at, ongoing: false },
                 now,
@@ -214,8 +220,12 @@ function atSlice(event: NaturalEvent, slice: number | null): NaturalEvent {
   };
 }
 
-/** All the snow on the ground, of the same hour as the new one. */
-function groundText({ amounts }: EventStation): string | null {
-  const depth = amounts.find(({ name }) => name === 'snow_depth');
-  return depth ? amountText(depth) : null;
+/** Whether it is told under another amount of the spell. */
+function isUnder(name: EventAmount['name'], { amounts }: EventStation): boolean {
+  return amounts.some((amount) => UNDER[amount.name] === name);
+}
+
+function underText({ name }: EventAmount, { amounts }: EventStation): string | null {
+  const under = amounts.find((amount) => amount.name === UNDER[name]);
+  return under ? amountText(under) : null;
 }

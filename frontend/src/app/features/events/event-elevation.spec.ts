@@ -42,13 +42,22 @@ describe('byElevation', () => {
     ]);
   });
 
-  it('has the highest temperature of the stations in a heat', () => {
-    const hot = (id: number, elevation_m: number, highest_temperature: number) =>
-      eventStation(id, { highest_temperature }, { elevation_m });
-    expect(rows({ type: 'heat', stations: [hot(1, 580, 33.4), hot(2, 330, 35.1)] })).toEqual([
-      '500-1000 m: 33,4 °C 1 stazione',
-      'Sotto 500 m: 35,1 °C 1 stazione',
+  it('has in a heat how much it was over the normal, and the highest temperature', () => {
+    const hot = (id: number, elevation_m: number, above: number, highest: number) =>
+      eventStation(id, { above_normal: above, highest_temperature: highest }, { elevation_m });
+    const given = event({
+      type: 'heat',
+      stations: [hot(1, 2100, 9, 21.4), hot(2, 330, 6.5, 35.1), hot(3, 450, 7.5, 34.1)],
+    });
+    expect(
+      byElevation(given).map(({ value, range, also }) =>
+        [value, range, also].map((text) => text?.replaceAll('\u00a0', ' ')),
+      ),
+    ).toEqual([
+      ['+9,0 °C', undefined, 'Massima 21,4 °C'],
+      ['+7,0 °C', 'da +6,5 a +7,5 °C', 'Massima 34,6 °C'],
     ]);
+    expect(byElevation(event({ stations: [snow(1, 1100, 20)] }))[0].also).toBeNull();
   });
 
   it('is there for the rain too', () => {

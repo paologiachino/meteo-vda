@@ -5,7 +5,7 @@ const { fields } = thresholds();
 const field = (name: string) => fields.find((f) => f.name === name)!;
 
 describe('the groups', () => {
-  it('have every threshold but those of the heat by month, once', () => {
+  it('have every threshold, once', () => {
     expect(GROUPS.map(({ title }) => title)).toEqual([
       'Caldo',
       'Neve',
@@ -14,22 +14,20 @@ describe('the groups', () => {
       'Distanza',
     ]);
     expect(GROUPS.flatMap(({ names }) => names).sort()).toEqual(
-      fields
-        .map(({ name }) => name)
-        .filter((name) => !/^heat_(low|middle|high)_/.test(name))
-        .sort(),
+      fields.map(({ name }) => name).sort(),
     );
   });
 });
 
 describe('readEntry', () => {
   it.each([
-    ['heat_low_1', '15,5', 15.5],
-    ['heat_low_1', '15.5', 15.5],
-    ['heat_low_1', ' 16 ', 16],
-    ['heat_low_1', '-2,5', -2.5],
-    ['heat_low_1', '-20', -20],
-    ['heat_low_1', '45', 45],
+    ['rain_1_hour', '15,5', 15.5],
+    ['rain_1_hour', '15.5', 15.5],
+    ['rain_1_hour', ' 16 ', 16],
+    ['rain_coldest', '-2,5', -2.5],
+    ['rain_coldest', '-5', -5],
+    ['rain_coldest', '5', 5],
+    ['heat_percentage', '95', 95],
     ['heat_days', '4', 4],
     ['heat_days', '4,0', 4],
     ['foehn_wind_speed', '18', 5],
@@ -40,14 +38,14 @@ describe('readEntry', () => {
   });
 
   it.each([
-    ['heat_low_1', '', 'Serve un numero'],
-    ['heat_low_1', '  ', 'Serve un numero'],
-    ['heat_low_1', 'abc', 'Serve un numero'],
-    ['heat_low_1', '15 gradi', 'Serve un numero'],
-    ['heat_low_1', '1e1', 'Serve un numero'],
-    ['heat_low_1', '1,2,3', 'Serve un numero'],
-    ['heat_low_1', '45,1', 'Da -20 a 45'],
-    ['heat_low_1', '-21', 'Da -20 a 45'],
+    ['rain_1_hour', '', 'Serve un numero'],
+    ['rain_1_hour', '  ', 'Serve un numero'],
+    ['rain_1_hour', 'abc', 'Serve un numero'],
+    ['rain_1_hour', '15 gradi', 'Serve un numero'],
+    ['rain_1_hour', '1e1', 'Serve un numero'],
+    ['rain_1_hour', '1,2,3', 'Serve un numero'],
+    ['rain_coldest', '5,1', 'Da -5 a 5'],
+    ['rain_coldest', '-6', 'Da -5 a 5'],
     ['heat_days', '', 'Serve un numero intero'],
     ['heat_days', '2,5', 'Serve un numero intero'],
     ['heat_days', '11', 'Da 2 a 10'],
@@ -75,7 +73,8 @@ describe('readEntry', () => {
 
 describe('what is shown', () => {
   it.each([
-    ['heat_low_1', 15.5, '15,5', '°C'],
+    ['rain_coldest', 1.5, '1,5', '°C'],
+    ['heat_percentage', 90, '90', '%'],
     ['rain_72_hours', 800, '800', 'mm'],
     ['foehn_wind_speed', 5, '18', 'km/h'],
     ['foehn_humidity_lost', 30, '30', 'punti'],
@@ -89,9 +88,7 @@ describe('what is shown', () => {
 describe('changeText', () => {
   it.each([
     ['snow_24_hours', 10, 12, 'Neve in 24 ore: da 10 a 12 cm'],
-    ['heat_low_1', 15, 16.5, 'Caldo a gennaio, sotto 1000 m: da 15 a 16,5 °C'],
-    ['heat_middle_8', 27, 26, 'Caldo ad agosto, tra 1000 e 2000 m: da 27 a 26 °C'],
-    ['heat_high_12', 6, 7, 'Caldo a dicembre, sopra 2000 m: da 6 a 7 °C'],
+    ['heat_percentage', 90, 95, 'Caldo, giorni superati: da 90 a 95 %'],
     ['heat_days', 3, 4, 'Caldo, giorni di fila: da 3 a 4'],
     ['foehn_wind_speed', 5, 6, 'Foehn, vento: da 18 a 21,6 km/h'],
     ['foehn_first_month', 11, 10, 'Foehn, primo mese: da novembre a ottobre'],

@@ -1,7 +1,5 @@
 import { ThresholdField, Thresholds } from './meteo-api.types';
 
-const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
-
 const field = (
   name: string,
   unit: string,
@@ -11,17 +9,15 @@ const field = (
   whole = false,
 ): ThresholdField => ({ name, unit, value, initial: value, min, max, whole });
 
-/** For the tests: the thresholds as the service has them at first, but for the heat, all the same. */
+/** For the tests: the thresholds as the service has them at first. */
 export function thresholds(given: Partial<Thresholds> = {}): Thresholds {
   return {
     id: null,
     saved_at: null,
     fields: [
-      ...['low', 'middle', 'high'].flatMap((band) =>
-        MONTHS.map((month) => field(`heat_${band}_${month}`, '°C', 15, -20, 45)),
-      ),
+      field('heat_percentage', '%', 90, 50, 99, true),
       field('heat_days', '', 3, 2, 10, true),
-      field('heat_stations', '', 3, 2, 10, true),
+      field('heat_stations', '', 3, 2, 50, true),
       field('snow_24_hours', 'cm', 10, 3, 100),
       field('snow_stations', '', 3, 2, 10, true),
       field('rain_1_hour', 'mm', 15, 5, 100),

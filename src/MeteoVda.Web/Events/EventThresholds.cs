@@ -13,22 +13,14 @@ public sealed record ThresholdField(string Name, string Unit, double Initial, do
 /// </summary>
 public sealed class EventThresholds
 {
-    /// <summary>The highest temperature of a day, from January to December.</summary>
-    private static readonly (ElevationBand Band, double[] Months)[] HeatByMonth =
-    [
-        (ElevationBand.Low, [15, 17, 21, 25, 28, 31, 32, 32, 28, 24, 18, 15]),
-        (ElevationBand.Middle, [12, 13, 16, 19, 22, 26, 27, 27, 23, 19, 15, 12]),
-        (ElevationBand.High, [6, 7, 9, 11, 14, 18, 20, 20, 17, 13, 9, 6]),
-    ];
-
     private EventThresholds(IReadOnlyDictionary<string, double> values) => Values = values;
 
     /// <summary>All of them, with their limits.</summary>
     public static IReadOnlyList<ThresholdField> Fields { get; } =
     [
-        .. HeatByMonth.SelectMany(h => h.Months.Select((celsius, i) => new ThresholdField(HeatName(h.Band, i + 1), "°C", celsius, -20, 45, false))),
+        new("heat_percentage", "%", 90, 50, 99, true),
         new("heat_days", "", 3, 2, 10, true),
-        new("heat_stations", "", 3, 2, 10, true),
+        new("heat_stations", "", 3, 2, 50, true),
         new("snow_24_hours", "cm", 10, 3, 100, false),
         new("snow_stations", "", 3, 2, 10, true),
         new("rain_1_hour", "mm", 15, 5, 100, false),
@@ -53,8 +45,6 @@ public sealed class EventThresholds
 
     public decimal this[string name] => (decimal)Values[name];
 
-    public decimal Heat(ElevationBand band, int month) => this[HeatName(band, month)];
-
     /// <summary>All the thresholds, each within its limits; or what is wrong with the first that is not.</summary>
     public static (EventThresholds? Thresholds, string? Problem) Read(IReadOnlyDictionary<string, double> values)
     {
@@ -75,7 +65,4 @@ public sealed class EventThresholds
             ? (null, $"\"{unknown}\" is not a threshold.")
             : (new(new Dictionary<string, double>(values)), null);
     }
-
-    private static string HeatName(ElevationBand band, int month) =>
-        string.Create(CultureInfo.InvariantCulture, $"heat_{(band switch { ElevationBand.Low => "low", ElevationBand.Middle => "middle", _ => "high" })}_{month}");
 }

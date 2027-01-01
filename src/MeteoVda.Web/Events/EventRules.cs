@@ -18,7 +18,12 @@ public static class EventRules
     /// <summary>So many hours without its wind end it.</summary>
     public const int FoehnCalmHours = 3;
 
-    /// <summary>The bands of the pages: 1000 and 2000 m are of the middle one.</summary>
-    public static ElevationBand Band(double elevationMeters) =>
-        elevationMeters < 1000 ? ElevationBand.Low : elevationMeters <= 2000 ? ElevationBand.Middle : ElevationBand.High;
+    /// <summary>A day is compared with those of the other years this near to it, before and after.</summary>
+    public const int HeatDaysAround = 15;
+
+    /// <summary>The hours measured of a day, to compare others with it.</summary>
+    public const int HeatDayHours = 18;
+
+    /// <summary>With fewer days nobody knows what is normal. One year has 31 at most, so it needs two.</summary>
+    public const int HeatLeastDays = 40;
 }

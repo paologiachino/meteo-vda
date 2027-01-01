@@ -120,6 +120,9 @@ measured, so what passes the threshold is valid; an event that was missed cannot
 
 ### Heat out of season
 
+Replaced on 2027-01-01 by the heat against [each station's normal](2026-12-31-anomalous-heat-design.md):
+no bands, no months, and one percentage in "Soglie".
+
 - For each month and elevation band (below 1000, 1000 to 2000, above 2000 m)
   there is a threshold for the day's highest temperature. The day is of Europe/Rome.
 - A day is hot in a band when at least **3** of its stations reach the threshold, not

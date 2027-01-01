@@ -123,7 +123,8 @@ public sealed class EventArchive(NpgsqlDataSource database, TimeProvider time)
     public async Task<ThresholdHistory> ThresholdsAsync(CancellationToken cancellationToken)
     {
         var versions = new List<(long? Id, DateTimeOffset? SavedAt, IReadOnlyDictionary<string, double> Values)>();
-        // Each version changed something: these are enough, with the one before the last of them
+        // Each version changed something: these are enough, with the one before the last of them. Those that
+        // changed only a threshold there is no more tell nothing
         await using (var command = database.CreateCommand($"SELECT id, saved_at, thresholds::text FROM event_thresholds ORDER BY id DESC LIMIT {ChangesTold + 1}"))
         {
             command.CommandTimeout = TimeLimitSeconds;
@@ -163,7 +164,7 @@ public sealed class EventArchive(NpgsqlDataSource database, TimeProvider time)
 
         // The heat ends at a midnight, which is of the day after
         await using var command = Command(connection, """
-            SELECT e.id, e.type, e.started_at, e.ended_at, e.band, e.confirmed, e.with_foehn,
+            SELECT e.id, e.type, e.started_at, e.ended_at, e.confirmed, e.with_foehn,
                    s.id, s.name, s.latitude, s.longitude, s.elevation_m, es.started_at, es.ended_at, es.may_be_snow, es.amounts
             FROM events e
             JOIN event_stations es ON es.event_id = e.id
@@ -182,11 +183,11 @@ public sealed class EventArchive(NpgsqlDataSource database, TimeProvider time)
             {
                 events.Add((reader.GetInt64(0), new(
                     EventNames.Type(reader.GetString(1))!.Value, Instant(2), Instant(3),
-                    reader.IsDBNull(4) ? null : EventNames.Band(reader.GetString(4)), reader.GetBoolean(5), reader.GetBoolean(6), []), []));
+                    reader.GetBoolean(4), reader.GetBoolean(5), []), []));
             }
             events[^1].Stations.Add(new(
-                new(reader.GetInt32(7), reader.GetString(8), Number(9), Number(10), Number(11)),
-                new(Instant(12), Instant(13), JsonSerializer.Deserialize<Amount[]>(reader.GetString(15))!, reader.GetBoolean(14))));
+                new(reader.GetInt32(6), reader.GetString(7), Number(8), Number(9), Number(10)),
+                new(Instant(11), Instant(12), JsonSerializer.Deserialize<Amount[]>(reader.GetString(14))!, reader.GetBoolean(13))));
         }
         return new(calculatedAt, measuredSince, [.. events.Select(e => e.Event with { Stations = EventFinder.Ordered(e.Stations) })]);
 
@@ -304,15 +305,14 @@ public sealed class EventArchive(NpgsqlDataSource database, TimeProvider time)
         {
             var command = new NpgsqlBatchCommand("""
                 WITH event AS (
-                    INSERT INTO events (type, started_at, ended_at, band, confirmed, with_foehn) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id)
+                    INSERT INTO events (type, started_at, ended_at, confirmed, with_foehn) VALUES ($1, $2, $3, $4, $5) RETURNING id)
                 INSERT INTO event_stations (event_id, station_id, started_at, ended_at, may_be_snow, amounts)
                 SELECT event.id, s.station_id, s.started_at, s.ended_at, s.may_be_snow, s.amounts::jsonb
-                FROM event, unnest($7, $8, $9, $10, $11) AS s (station_id, started_at, ended_at, may_be_snow, amounts)
+                FROM event, unnest($6, $7, $8, $9, $10) AS s (station_id, started_at, ended_at, may_be_snow, amounts)
                 """);
             command.Parameters.Add(new() { Value = found.Type.Name() });
             command.Parameters.Add(new() { Value = found.Start });
             command.Parameters.Add(new() { Value = found.End });
-            command.Parameters.Add(new NpgsqlParameter<string?> { TypedValue = found.Band?.Name() });
             command.Parameters.Add(new() { Value = found.Confirmed });
             command.Parameters.Add(new() { Value = found.WithFoehn });
             command.Parameters.Add(new() { Value = found.Stations.Select(s => s.Station.Id).ToArray() });

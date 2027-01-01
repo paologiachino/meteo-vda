@@ -11,7 +11,7 @@ describe('eventRules', () => {
     expect(rules()).toEqual([
       'Nevicata: in 24 ore almeno 10 cm in più, in almeno 3 stazioni entro 20 km. Il salto improvviso di un sensore non conta.',
       "Pioggia intensa: almeno 15 mm in un'ora o 30 mm in 3 ore. Prolungata: almeno 50 mm in 24 ore o 80 mm in 72. Basta una stazione.",
-      'Caldo fuori stagione: per almeno 3 giorni di fila la massima raggiunge la soglia del mese in almeno 3 stazioni della stessa fascia di quota.',
+      'Caldo anomalo: per almeno 3 giorni di fila, in almeno 3 stazioni, la massima supera quella del 90% degli stessi giorni, 15 prima e 15 dopo, negli altri anni in archivio.',
       'Foehn, da novembre a marzo: in 3 ore l\'umidità cala di almeno 30 punti e scende sotto il 45%, la temperatura sale di almeno 3 °C e il vento arriva a 18 km/h. In meno di 2 stazioni è "possibile".',
     ]);
   });

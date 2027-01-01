@@ -20,5 +20,5 @@ docs: |-
   From when on something is an event: the thresholds in use, the initial ones, the
   limits of each, and the latest 100 changes.
 
-  `id` is the version, `null` while the initial values are in use. The heat has a
-  threshold for each band of elevation and month: `heat_low_1` is January below 1000 m.
+  `id` is the version, `null` while the initial values are in use. `heat_percentage`
+  is how many of the same days in the other years a day must be hotter than.

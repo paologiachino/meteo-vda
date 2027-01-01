@@ -11,8 +11,6 @@ import {
   aloneLabel,
   changeText,
   GROUPS,
-  HEAT_BANDS,
-  heatName,
   isMonth,
   MONTHS,
   readEntry,
@@ -42,12 +40,8 @@ export class ThresholdsPage {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly groups = GROUPS;
-  protected readonly bands = HEAT_BANDS;
   protected readonly months = MONTHS;
-  protected readonly heatName = heatName;
   protected readonly isMonth = isMonth;
-  /** The month of the heat shown on a phone. */
-  protected readonly month = signal(new Date().getMonth() + 1);
 
   protected readonly saved = signal<Thresholds | null>(null);
   protected readonly failed = signal(false);
@@ -146,10 +140,6 @@ export class ThresholdsPage {
     const { value } = target as HTMLInputElement | HTMLSelectElement;
     this.written.set({ ...this.written(), [name]: value });
     this.outcome.set(null);
-  }
-
-  protected chooseMonth({ target }: Event): void {
-    this.month.set(Number((target as HTMLSelectElement).value));
   }
 
   protected fillInitial(): void {

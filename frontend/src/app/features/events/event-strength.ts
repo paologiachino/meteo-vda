@@ -1,4 +1,10 @@
-import { EventAmount, EventType, NaturalEvent, Parameter } from '../../core/meteo-api.types';
+import {
+  EventAmount,
+  EventStation,
+  EventType,
+  NaturalEvent,
+  Parameter,
+} from '../../core/meteo-api.types';
 import { formatNumber, formatValue } from '../../shared/format';
 
 /** Between a number and its unit: they stay on the same line. */
@@ -40,13 +46,14 @@ export const STRENGTH: Record<EventType, Strength> = {
   },
   intense_rain: { ...RAIN, amount: 'rain_3_hours', addsUp: false, steps: [30, 45, 60] },
   prolonged_rain: { ...RAIN, amount: 'rain_total', addsUp: true, steps: [80, 120, 180] },
+  // How unusual it was, not how hot: the bottom of the valley would always be the darkest
   heat: {
-    amount: 'highest_temperature',
+    amount: 'above_normal',
     addsUp: false,
     measuredBy: 'temperature',
-    text: (value) => formatValue('temperature', value),
-    short: (value) => `${formatNumber(value, 0)}°`,
-    steps: [20, 25, 30],
+    text: (value) => `+${formatValue('temperature', value)}`,
+    short: (value) => `+${formatNumber(value, 0)}°`,
+    steps: [6, 8, 10],
     colours: ['#fbd2ab', '#f29c50', '#b8540f', '#6b2d08'],
   },
   foehn: {
@@ -63,6 +70,15 @@ export const STRENGTH: Record<EventType, Strength> = {
 /** How strong it was at each station, by its number. */
 export function strengths({ type, stations }: NaturalEvent): Map<number, number> {
   const { amount, addsUp } = STRENGTH[type];
+  return byStation(stations, amount, addsUp);
+}
+
+/** An amount at each station, by its number: two moments add up, or the most counts. */
+export function byStation(
+  stations: readonly EventStation[],
+  amount: EventAmount['name'],
+  addsUp: boolean,
+): Map<number, number> {
   const found = new Map<number, number>();
   for (const { id, amounts } of stations) {
     const value = amounts.find(({ name }) => name === amount)?.value;

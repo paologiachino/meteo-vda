@@ -18,10 +18,10 @@ describe('strengths', () => {
 
   it('has the most of two moments for an intense rain, heat and foehn', () => {
     const heat = [
-      eventStation(1, { highest_temperature: 31 }),
-      eventStation(1, { highest_temperature: 33 }),
+      eventStation(1, { above_normal: 6, highest_temperature: 33 }),
+      eventStation(1, { above_normal: 8.5, highest_temperature: 31 }),
     ];
-    expect(strengths(event({ type: 'heat', stations: heat })).get(1)).toBe(33);
+    expect(strengths(event({ type: 'heat', stations: heat })).get(1)).toBe(8.5);
     const rain = [eventStation(1, { rain_total: 60, rain_1_hour: 16, rain_3_hours: 31 })];
     expect(strengths(event({ type: 'intense_rain', stations: rain })).get(1)).toBe(31);
   });
@@ -32,7 +32,7 @@ describe('STRENGTH', () => {
     ['snowfall', 28.4, '+28 cm', '+28'],
     ['intense_rain', 31.5, '31,5 mm', '32'],
     ['prolonged_rain', 84, '84 mm', '84'],
-    ['heat', 33.4, '33,4 °C', '33°'],
+    ['heat', 8.4, '+8,4 °C', '+8°'],
     ['foehn', 6.6, '+6,6 °C', '+7°'],
   ] as const)('%s', (type, value, text, short) => {
     expect(plain(STRENGTH[type].text(value))).toBe(text);
@@ -48,6 +48,12 @@ describe('STRENGTH', () => {
       '20-30 cm',
       '30-40 cm',
       '40 cm e oltre',
+    ]);
+    expect(stepLabels('heat').map(plain)).toEqual([
+      'meno di 6 °C',
+      '6-8 °C',
+      '8-10 °C',
+      '10 °C e oltre',
     ]);
   });
 });

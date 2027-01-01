@@ -60,15 +60,14 @@ describe('eventTitle and eventSummary', () => {
       },
     ],
     [
-      'Caldo fuori stagione · sotto 1000 m',
-      'Fino a 34,2 °C (Aosta) · 6 stazioni · con foehn',
+      'Caldo anomalo',
+      'Fino a +8,5 °C sulla norma (Aosta, 34,2 °C) · 6 stazioni · con foehn',
       {
         type: 'heat',
-        elevation_band: 'low',
         with_foehn: true,
         stations: [
-          eventStation(1, { highest_temperature: 34.2 }, { name: 'Aosta' }),
-          ...others(5, { highest_temperature: 33 }),
+          eventStation(1, { above_normal: 8.5, highest_temperature: 34.2 }, { name: 'Aosta' }),
+          ...others(5, { above_normal: 7, highest_temperature: 35 }),
         ],
       },
     ],
@@ -99,11 +98,9 @@ describe('eventTitle and eventSummary', () => {
     expect(plain(eventSummary(event(given)))).toBe(summary);
   });
 
-  it('names the band of the heat', () => {
-    const title = (elevation_band: NaturalEvent['elevation_band']) =>
-      plain(eventTitle(event({ type: 'heat', elevation_band })));
-    expect(title('middle')).toBe('Caldo fuori stagione · tra 1000 e 2000 m');
-    expect(title('high')).toBe('Caldo fuori stagione · sopra 2000 m');
+  it('does without the strength of an event found by the rules before', () => {
+    const stations = [eventStation(1, { highest_temperature: 34.2 })];
+    expect(plain(eventSummary(event({ type: 'heat', stations })))).toBe('una sola stazione');
   });
 
   it('adds up the snow of two moments at a station, as the page of the event', () => {
@@ -178,6 +175,7 @@ describe('amountText', () => {
     ['rain_24_hours', 52, 'In 24 ore 52 mm'],
     ['rain_72_hours', 90, 'In 72 ore 90 mm'],
     ['highest_temperature', 34, 'Massima 34,0 °C'],
+    ['above_normal', 8.5, '+8,5 °C sulla norma'],
     ['temperature_rise', 6.6, 'Aumento +6,6 °C'],
     ['lowest_humidity', 39.7, 'Umidità minima 40 %'],
     ['strongest_wind', 9.5, 'Vento massimo 34 km/h'],
