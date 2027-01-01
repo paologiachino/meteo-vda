@@ -361,6 +361,7 @@ describe('MapPage', () => {
       await new Promise((resolve) => setTimeout(resolve));
       await harness.fixture.whenStable();
     };
+    const written = () => new Promise((resolve) => setTimeout(resolve, SEARCH_DELAY_MS + 50));
     const enlarge = async () => {
       named('Mappa a schermo intero')!.click();
       await settle();
@@ -369,8 +370,99 @@ describe('MapPage', () => {
       named('Riduci la mappa')!.click();
       await settle();
     };
-    // Listens to "back", as in the app
-    beforeEach(() => TestBed.inject(Router).initialNavigation());
+    const box = (heading: string) =>
+      [...page().querySelectorAll('app-map-box')].find((b) =>
+        b.querySelector('h1, h2')?.textContent?.includes(heading),
+      )!;
+    const isOpen = (heading: string) =>
+      box(heading).querySelector('button')!.getAttribute('aria-expanded') === 'true';
+    const onPage = (wide: boolean) =>
+      vi.stubGlobal('matchMedia', () => ({
+        matches: wide,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }));
+    beforeEach(() => {
+      onPage(true);
+      // Listens to "back", as in the app
+      TestBed.inject(Router).initialNavigation();
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('has the filters in a box and the stations with the webcams in the other', async () => {
+      webcams.webcams.set([webcam('cogne', { name: 'Cogne', latitude: 45.6, longitude: 7.35 })]);
+      await open('/?vista=zone');
+      expect(page().querySelector('app-map-box')).toBeNull();
+      const map = page().querySelector('app-station-map');
+      await enlarge();
+      // The same map: where it was and its zoom stay
+      expect(page().querySelector('app-station-map')).toBe(map);
+      expect([isOpen('Filtri'), isOpen('Stazioni e webcam')]).toEqual([true, true]);
+      const filters = box('Filtri');
+      expect(filters.textContent).toMatch(/Temperatura.*Neve.*Stazioni.*Webcam.*Cartina.*Zone/s);
+      expect(filters.querySelectorAll('[data-zona], [data-quota], input')).toHaveLength(3);
+      const list = box('Stazioni e webcam');
+      expect(list.querySelectorAll('app-station-list li')).toHaveLength(4);
+      expect(list.querySelectorAll('app-webcam-list li')).toHaveLength(1);
+      expect(list.textContent).toContain('Centro Funzionale');
+      // Each of them once
+      expect(page().querySelectorAll('[data-quota]')).toHaveLength(1);
+      expect(page().querySelectorAll('h1')).toHaveLength(1);
+
+      await chooseQuota('2500');
+      expect(names()).toEqual(['Lago Goillet']);
+      await reduce();
+      expect(page().querySelector('app-map-box')).toBeNull();
+      expect(names()).toEqual(['Lago Goillet']);
+    });
+
+    it('closes with the X of the list, and gives the focus to the button of the map', async () => {
+      await open('/');
+      document.body.append(harness.fixture.nativeElement);
+      await enlarge();
+      const close = named('Chiudi la mappa a schermo intero')!;
+      close.focus();
+      close.click();
+      await settle();
+      expect(address()).toBe('/');
+      expect(document.activeElement).toBe(named('Mappa a schermo intero'));
+    });
+
+    it('has both closed on a phone, and closes them for what is chosen', async () => {
+      onPage(false);
+      webcams.webcams.set([webcam('cogne', { name: 'Cogne', latitude: 45.6, longitude: 7.35 })]);
+      await open('/?schermo=intero');
+      const list = 'Stazioni: 4 · Webcam: 1';
+      expect([isOpen('Filtri'), isOpen(list)]).toEqual([false, false]);
+      box('Filtri').querySelector('button')!.click();
+      box(list).querySelector('button')!.click();
+      await harness.fixture.whenStable();
+      expect([isOpen('Filtri'), isOpen(list)]).toEqual([true, true]);
+      // Closing a popover leaves them
+      view.pick(null);
+      await harness.fixture.whenStable();
+      expect(isOpen(list)).toBe(true);
+      page().querySelector<HTMLButtonElement>('app-webcam-list button')!.click();
+      await harness.fixture.whenStable();
+      expect(view.open).toBe('cogne');
+      expect([isOpen('Filtri'), isOpen(list)]).toEqual([false, false]);
+    });
+
+    it('is the normal page when the service does not answer', async () => {
+      store.stations.set(null);
+      store.failed.set(true);
+      await open('/?schermo=intero');
+      expect(page().querySelector('app-map-box')).toBeNull();
+      expect(page().querySelector('h1')?.textContent).toContain('Stazioni meteo');
+      await press('Riprova');
+      expect(store.load).toHaveBeenCalledTimes(2);
+    });
+
+    it('says that the values are old there too', async () => {
+      store.lastReadAt.set('2026-12-24T22:00:00Z');
+      await open('/?schermo=intero');
+      expect(page().textContent).toContain('non vengono lette da ieri 23:00');
+    });
 
     it('opens in the address, with what was being typed, and goes back to its page', async () => {
       await open('/?grandezza=neve');
@@ -380,6 +472,7 @@ describe('MapPage', () => {
       const back = vi.spyOn(TestBed.inject(Location), 'back');
       await reduce();
       expect(back).toHaveBeenCalledOnce();
+      await written();
       expect(address()).toBe('/?grandezza=neve&cerca=cog');
       expect(named('Mappa a schermo intero')).not.toBeNull();
     });
@@ -389,9 +482,13 @@ describe('MapPage', () => {
       await enlarge();
       await press('Neve');
       expect(address()).toBe('/?grandezza=neve&schermo=intero');
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
       TestBed.inject(Location).back();
       await settle();
       expect(onMap()).toEqual([2]);
+      // Not at once: the router would not bring the page back to where it was scrolled
+      expect(navigate).not.toHaveBeenCalled();
+      await written();
       expect(address()).toBe('/?grandezza=neve');
       expect(named('Mappa a schermo intero')).not.toBeNull();
     });

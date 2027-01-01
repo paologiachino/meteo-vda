@@ -132,7 +132,7 @@ describe('StationMap', () => {
     expect(menu(await create(async () => null))).toBeNull();
   });
 
-  it('has the button of the large map with the zones too, but not without a map', async () => {
+  it('has the button of the large map with the zones too', async () => {
     const button = (fixture: { nativeElement: HTMLElement }) =>
       fixture.nativeElement.querySelector<HTMLButtonElement>('app-full-map-button button');
     const fixture = await create(async () => fakeHandle());
@@ -142,13 +142,24 @@ describe('StationMap', () => {
     await fixture.whenStable();
     button(fixture)!.click();
     expect(asked).toHaveBeenCalledOnce();
+  });
+
+  it('tells the map when it is large, and has no button without a map', async () => {
+    const button = (fixture: { nativeElement: HTMLElement }) =>
+      fixture.nativeElement.querySelector('app-full-map-button button');
+    const handle = fakeHandle();
+    const fixture = await create(async () => handle);
+    expect(handle.shown.at(-1)!.full).toBe(false);
+    fixture.componentRef.setInput('full', true);
+    await fixture.whenStable();
+    expect(handle.shown.at(-1)!.full).toBe(true);
 
     TestBed.resetTestingModule();
     expect(button(await create(async () => null))).toBeNull();
   });
 
   it('asks each time what is over the map at its edges', async () => {
-    const render = vi.fn(async (..._: unknown[]) => fakeHandle());
+    const render = vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => fakeHandle());
     const fixture = await create(render);
     const covered = render.mock.calls[0][2] as () => unknown;
     expect(covered()).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });

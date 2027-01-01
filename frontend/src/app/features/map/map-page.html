@@ -1,11 +1,116 @@
-<h1 class="text-2xl font-semibold">Stazioni meteo della Valle d'Aosta</h1>
-<div class="mt-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+@if (!large()) {
+  <h1 class="text-2xl font-semibold">Stazioni meteo della Valle d'Aosta</h1>
+  <div class="mt-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+    <ng-container [ngTemplateOutlet]="quantity" />
+    <ng-container [ngTemplateOutlet]="shown" />
+  </div>
+  <app-stations-status />
+}
+@if (store.stations()) {
+  <!-- Two layouts around the same map, which MapLibre resizes: where it was and its zoom stay.
+       --credits: the room of the credits of the large map, and of the logo that some styles want.
+       --map-right: the buttons of the map are beside the list -->
+  <div
+    [class]="
+      large()
+        ? 'relative isolate flex h-full flex-col overflow-hidden [--credits:2rem] has-[img[alt=Maptoolkit]]:[--credits:4.5rem] md:[--map-right:22.75rem]'
+        : 'grid gap-4 lg:h-[max(30rem,calc(100dvh-17rem))] lg:grid-cols-[minmax(0,1fr)_22rem]'
+    "
+  >
+    @if (large()) {
+      <div
+        class="pointer-events-none absolute top-2.5 left-2.5 z-4 flex max-h-[calc(100%-var(--credits)-1.25rem)] flex-col max-md:right-14 md:right-[calc(var(--map-right)+3.5rem)]"
+      >
+        <app-map-box #filtersBox heading="Filtri" [(open)]="filtersOpen">
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-3 px-3 pt-1 pb-3">
+            <ng-container [ngTemplateOutlet]="quantity" />
+            <ng-container [ngTemplateOutlet]="shown" />
+            <ng-container [ngTemplateOutlet]="view" />
+            <ng-container [ngTemplateOutlet]="narrow" />
+          </div>
+        </app-map-box>
+      </div>
+    }
+    <div
+      [class]="large() ? 'min-h-0 flex-1 md:absolute md:inset-0' : 'flex min-h-0 flex-col gap-3'"
+    >
+      @if (!large()) {
+        <ng-container [ngTemplateOutlet]="view" />
+      }
+      <div [class]="large() ? 'h-full' : 'h-96 lg:h-auto lg:min-h-0 lg:flex-1'" #place>
+        <app-station-map
+          class="h-full"
+          [markers]="markers()"
+          [open]="open()"
+          [zones]="query().view === 'zones'"
+          [zone]="query().zone"
+          [full]="large()"
+          [covered]="covered"
+          (enlarge)="enlarge()"
+          (openChange)="pick($event)"
+          (zoneChange)="choose({ zone: $event })"
+        >
+          <app-station-popover [station]="openStation()" />
+          <app-webcam-popover [webcam]="openWebcam()" />
+        </app-station-map>
+      </div>
+    </div>
+    @if (large()) {
+      <div
+        class="pointer-events-none z-4 flex shrink-0 flex-col md:absolute md:top-2.5 md:right-2.5 md:bottom-(--credits) md:w-88"
+      >
+        <app-map-box
+          #listBox
+          [heading]="(!wide() && counts()) || 'Stazioni e webcam'"
+          [main]="true"
+          [panel]="!wide()"
+          [(open)]="listOpen"
+        >
+          <button
+            action
+            type="button"
+            aria-label="Chiudi la mappa a schermo intero"
+            title="Chiudi"
+            class="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-2xl hover:bg-pearl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-navy"
+            (click)="enlarge()"
+          >
+            <svg aria-hidden="true" viewBox="0 0 16 16" class="h-4 w-4" fill="none">
+              <path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" />
+            </svg>
+          </button>
+          <app-stations-status class="block px-3" />
+          <div class="px-3 pb-3"><ng-container [ngTemplateOutlet]="found" /></div>
+          <ng-container [ngTemplateOutlet]="list" />
+          <p class="border-t border-hairline p-3 text-xs text-muted"><app-source-credits /></p>
+        </app-map-box>
+      </div>
+    } @else {
+      <section
+        aria-label="Elenco"
+        class="flex min-h-0 flex-col rounded-2xl border border-line bg-white"
+      >
+        <div class="flex flex-col gap-3 border-b border-line p-3">
+          <ng-container [ngTemplateOutlet]="narrow" />
+          <ng-container [ngTemplateOutlet]="found" />
+        </div>
+        <div class="min-h-0 lg:overflow-y-auto">
+          <ng-container [ngTemplateOutlet]="list" />
+        </div>
+      </section>
+    }
+  </div>
+}
+
+<!-- What both layouts have -->
+<ng-template #quantity>
   <app-choice
     label="Che cosa mostrare"
     [options]="quantities"
     [selected]="query().stations ? query().quantity : null"
     (selectedChange)="choose({ quantity: $event, stations: true })"
   />
+</ng-template>
+<ng-template #shown>
   <div role="group" aria-label="Sulla mappa" class="flex flex-wrap items-center gap-2">
     @for (layer of layers(); track layer.name) {
       <button
@@ -27,120 +132,97 @@
       <p class="text-sm text-muted" role="status">Le webcam non sono disponibili.</p>
     }
   </div>
-</div>
-<app-stations-status />
-@if (store.stations()) {
-  <div class="grid gap-4 lg:h-[max(30rem,calc(100dvh-17rem))] lg:grid-cols-[minmax(0,1fr)_22rem]">
-    <div class="flex min-h-0 flex-col gap-3">
-      <app-choice
-        label="Che mappa mostrare"
-        [options]="views"
-        [selected]="query().view"
-        (selectedChange)="choose({ view: $event, zone: null })"
-      />
-      <div class="h-96 lg:h-auto lg:min-h-0 lg:flex-1" #place>
-        <app-station-map
-          class="h-full"
-          [markers]="markers()"
-          [open]="open()"
-          [zones]="query().view === 'zones'"
-          [zone]="query().zone"
-          [full]="query().full"
-          (enlarge)="enlarge()"
-          (openChange)="pick($event)"
-          (zoneChange)="choose({ zone: $event })"
+</ng-template>
+<ng-template #view>
+  <app-choice
+    label="Che mappa mostrare"
+    [options]="views"
+    [selected]="query().view"
+    (selectedChange)="choose({ view: $event, zone: null })"
+  />
+</ng-template>
+<ng-template #narrow>
+  @if (query().view === 'zones') {
+    <div class="flex items-center gap-3">
+      <label class="flex min-w-0 flex-1 items-center gap-2 text-sm">
+        <span class="text-muted">Zona</span>
+        <select
+          data-zona
+          class="min-w-0 flex-1 rounded-lg border border-line bg-white px-2 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral"
+          (change)="choose({ zone: menu.value || null })"
+          #menu
         >
-          <app-station-popover [station]="openStation()" />
-          <app-webcam-popover [webcam]="openWebcam()" />
-        </app-station-map>
-      </div>
+          <option value="" [selected]="query().zone === null">Tutta la Valle</option>
+          @for (zone of zones; track zone.address) {
+            <option [value]="zone.address" [selected]="zone.address === query().zone">
+              {{ zone.name }}
+            </option>
+          }
+        </select>
+      </label>
+      @if (query().zone !== null) {
+        <button
+          type="button"
+          class="shrink-0 cursor-pointer text-sm font-medium text-coral-deep underline"
+          (click)="choose({ zone: null })"
+        >
+          Tutta la Valle
+        </button>
+      }
     </div>
-    <section
-      aria-label="Elenco"
-      class="flex min-h-0 flex-col rounded-2xl border border-line bg-white"
-    >
-      <div class="flex flex-col gap-3 border-b border-line p-3">
-        @if (query().view === 'zones') {
-          <div class="flex items-center gap-3">
-            <label class="flex min-w-0 flex-1 items-center gap-2 text-sm">
-              <span class="text-muted">Zona</span>
-              <select
-                data-zona
-                class="min-w-0 flex-1 rounded-lg border border-line bg-white px-2 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral"
-                (change)="choose({ zone: menu.value || null })"
-                #menu
-              >
-                <option value="" [selected]="query().zone === null">Tutta la Valle</option>
-                @for (zone of zones; track zone.address) {
-                  <option [value]="zone.address" [selected]="zone.address === query().zone">
-                    {{ zone.name }}
-                  </option>
-                }
-              </select>
-            </label>
-            @if (query().zone !== null) {
-              <button
-                type="button"
-                class="shrink-0 cursor-pointer text-sm font-medium text-coral-deep underline"
-                (click)="choose({ zone: null })"
-              >
-                Tutta la Valle
-              </button>
-            }
-          </div>
-        }
-        <input
-          type="search"
-          aria-label="Cerca per nome o comune"
-          placeholder="Cerca per nome o comune"
-          autocomplete="off"
-          class="w-full rounded-lg border border-line px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-coral sm:text-sm"
-          [value]="query().search"
-          (input)="choose({ search: search.value })"
-          #search
-        />
-        <app-elevation-menu
-          [slices]="slices()"
-          [selected]="slice()"
-          (selectedChange)="choose({ slice: $event })"
-        />
-        <div class="text-xs text-muted" role="status">
-          @if (query().stations) {
-            @if (readings().length > 0) {
-              <p>
-                <strong class="font-semibold text-navy">{{ heading() }}</strong>, {{ order() }}.
-                Stazioni: {{ readings().length }}.
-              </p>
-            } @else {
-              <p>Nessuna stazione da mostrare con questi filtri.</p>
-            }
-            @if (without(); as text) {
-              <p>{{ text }}</p>
-            }
-          }
-          @if (webcams.webcams() && query().webcams) {
-            <p>
-              {{
-                webcamsHere().length > 0
-                  ? 'Webcam: ' + webcamsHere().length + '.'
-                  : 'Nessuna webcam da mostrare con questi filtri.'
-              }}
-            </p>
-          } @else if (!query().stations) {
-            <p>Le stazioni e le webcam sono nascoste: i pulsanti in alto le mostrano.</p>
-          }
-        </div>
-      </div>
-      <div class="min-h-0 lg:overflow-y-auto">
-        @if (readings().length > 0) {
-          <h2 class="bg-pearl px-3 py-1.5 text-xs font-semibold">Stazioni</h2>
-          <app-station-list [readings]="readings()" />
-        }
-        @if (webcamsHere().length > 0) {
-          <h2 class="bg-pearl px-3 py-1.5 text-xs font-semibold">Webcam</h2>
-          <app-webcam-list [webcams]="webcamsHere()" (pick)="show($event, place)" />
-        }
-      </div>
-    </section>
+  }
+  <input
+    type="search"
+    aria-label="Cerca per nome o comune"
+    placeholder="Cerca per nome o comune"
+    autocomplete="off"
+    class="rounded-lg border border-line px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-coral sm:text-sm"
+    [class]="large() ? 'w-full sm:w-60' : 'w-full'"
+    [value]="query().search"
+    (input)="choose({ search: search.value })"
+    #search
+  />
+  <app-elevation-menu
+    [slices]="slices()"
+    [selected]="slice()"
+    (selectedChange)="choose({ slice: $event })"
+  />
+</ng-template>
+<ng-template #found>
+  <div class="text-xs text-muted" role="status">
+    @if (query().stations) {
+      @if (readings().length > 0) {
+        <p>
+          <strong class="font-semibold text-navy">{{ heading() }}</strong>, {{ order() }}. Stazioni:
+          {{ readings().length }}.
+        </p>
+      } @else {
+        <p>Nessuna stazione da mostrare con questi filtri.</p>
+      }
+      @if (without(); as text) {
+        <p>{{ text }}</p>
+      }
+    }
+    @if (webcams.webcams() && query().webcams) {
+      <p>
+        {{
+          webcamsHere().length > 0
+            ? 'Webcam: ' + webcamsHere().length + '.'
+            : 'Nessuna webcam da mostrare con questi filtri.'
+        }}
+      </p>
+    } @else if (!query().stations) {
+      <p>Le stazioni e le webcam sono nascoste: i pulsanti in alto le mostrano.</p>
+    }
   </div>
-}
+</ng-template>
+<ng-template #list>
+  @if (readings().length > 0) {
+    <h2 class="bg-pearl px-3 py-1.5 text-xs font-semibold">Stazioni</h2>
+    <app-station-list [readings]="readings()" />
+  }
+  @if (webcamsHere().length > 0) {
+    <h2 class="bg-pearl px-3 py-1.5 text-xs font-semibold">Webcam</h2>
+    <app-webcam-list [webcams]="webcamsHere()" (pick)="show($event)" />
+  }
+</ng-template>

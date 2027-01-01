@@ -19,13 +19,15 @@ Look at the region on a large map without losing the values and the filters (my 
 - Both boxes close from their title, to leave the map free, as in Zonedose.
 - The buttons of the map are at the left of the list, which would cover them (my call).
 - A marker opens the popover of today, in the part of the map that no box covers.
-- Filters, point and zoom stay when it opens and closes.
+- Filters, point and zoom stay when it opens and closes: what was in the middle of the map is then in the
+  middle of the part that no box covers.
 - **On a phone** the list is a panel under the map, down at first as in Zonedose; the filters are at
   the top, closed in one row (my call).
 - It is in the address (`schermo=intero`): a link opens it.
 - The normal page changes only for the button.
 
-Nothing covers the credits of the map and the logo that some styles want.
+The source of the data, which is in the footer of the other pages, is at the end of the list: the large
+map has no footer. Nothing covers the credits of the map and the logo that some styles want.
 
 ## Approaches
 

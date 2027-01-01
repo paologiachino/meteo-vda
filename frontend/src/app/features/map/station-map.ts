@@ -65,6 +65,8 @@ export interface MapView {
   zones: boolean;
   /** The address of the zone chosen. */
   zone: string | null;
+  /** The map is as large as the window, with boxes over it. */
+  full: boolean;
   /** A marker was pressed; null, the one that is open. */
   pick: (id: MarkerId | null) => void;
   /** The map beside the markers was pressed, in a zone when they are shown. */
@@ -315,7 +317,38 @@ export class StationMapRenderer {
     };
 
     // As large as the window, or back, or a panel under it: the popover stays in sight
-    map.on('resize', () => popover && showPopover(popover.popup));
+    const keepInSight = () => popover && showPopover(popover.popup);
+    map.on('resize', () => {
+      // While the map moves the popover is not yet where it goes
+      if (map.isMoving()) {
+        map.once('moveend', keepInSight);
+      } else {
+        keepInSight();
+      }
+    });
+
+    /** From the middle of the map to the middle of the part that nothing covers. */
+    const middle = () => {
+      const { top, right, bottom, left } = covered();
+      return { x: (left - right) / 2, y: (top - bottom) / 2 };
+    };
+    let large: boolean | null = null;
+    /** How far what was in the middle is from it, for the boxes of the large map. */
+    let moved = { x: 0, y: 0 };
+    const enlarge = (full: boolean) => {
+      if (full === large) {
+        return;
+      }
+      const before = moved;
+      moved = full ? middle() : { x: 0, y: 0 };
+      // The first time the region is already where it is seen
+      if (large !== null) {
+        map.resize();
+        map.panBy([before.x - moved.x, before.y - moved.y], { duration: 0 });
+        keepInSight();
+      }
+      large = full;
+    };
 
     const drawPopover = (id: MarkerId | null, content: HTMLElement) => {
       const opened = drawn.find((marker) => marker.id === id);
@@ -362,6 +395,7 @@ export class StationMapRenderer {
           wanted = { zones: view.zones, zone: view.zone };
           drawZones();
         }
+        enlarge(view.full);
         drawMarkers(view.markers, view.open);
         drawPopover(view.open, view.content);
       },
@@ -518,6 +552,7 @@ export class StationMap {
         content: this.popover().nativeElement,
         zones: this.zones(),
         zone: this.zone(),
+        full: this.full(),
         pick: (id) => this.open.set(id),
         press: (zone) => this.press(zone),
       });
